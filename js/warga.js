@@ -1,6 +1,10 @@
 import { supabase, STORAGE_BUCKET_BUKTI, ROLES } from "./config.js";
 import { requireAuth, logoutUser } from "./auth.js";
 
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const FALLBACK_LIAR_VALUE = "SAMPAH_LIAR_GRATIS";
+
 let activeUser = null;
 let activeProfil = null;
 let listWilayah = [];
@@ -9,13 +13,57 @@ let daftarLaporanSaya = [];
 let tiketTerakhirDibuat = "";
 let selectedTarif = 3500;
 let selectedSatuan = "kg";
+let selectedSkema = "nilai_tukar";
 
 function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatRupiah(amount) {
+  return `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
+}
+
+function formatSatuanLabel(satuan) {
+  return String(satuan || "kg").toLowerCase() === "liter" ? "Liter" : "Kg";
+}
+
+function isKategoriSampahLiar(kat) {
+  if (!kat) return false;
+  const nama = String(kat.nama_kategori || "").toLowerCase();
+  const jenisLimbah = String(kat.jenis_limbah || "").toLowerCase();
+  return (
+    nama.includes("liar") ||
+    nama.includes("campuran") ||
+    jenisLimbah.includes("liar")
+  );
+}
+
+function getSkemaKategori(kat) {
+  if (!kat || isKategoriSampahLiar(kat)) return "gratis";
+  const nama = String(kat.nama_kategori || "").toLowerCase();
+  const jenisLimbah = String(kat.jenis_limbah || "").toLowerCase();
+  const panduan = String(kat.panduan_pemilahan || "").toLowerCase();
+
+  const isBiaya =
+    jenisLimbah.includes("jasa") ||
+    jenisLimbah.includes("residu") ||
+    jenisLimbah.includes("layanan") ||
+    nama.includes("angkut") ||
+    nama.includes("residu") ||
+    nama.includes("b3") ||
+    panduan.includes("biaya");
+
+  return isBiaya ? "biaya_layanan" : "nilai_tukar";
+}
+
+function getTarifEfektif(kat) {
+  if (!kat || getSkemaKategori(kat) === "gratis") return 0;
+  return Math.max(0, Number(kat.estimasi_tarif_per_kg || 0));
 }
 
 function badgeStatusHtml(status) {
@@ -31,6 +79,7 @@ function badgeStatusHtml(status) {
 function formatTanggal(isoStr) {
   if (!isoStr) return "-";
   const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("id-ID", {
     day: "2-digit",
     month: "short",
@@ -59,9 +108,12 @@ function clearBanner() {
 }
 
 export function switchTab(tabName) {
+  if (!tabName) return;
+
   document
     .querySelectorAll(".tab-view")
     .forEach((sec) => sec.classList.add("hidden"));
+
   document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
 
   document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
@@ -73,8 +125,267 @@ export function switchTab(tabName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function renderWilayahSelect() {
+  const wilayahSelect = document.getElementById("wilayahSelect");
+  if (!wilayahSelect || listWilayah.length === 0) return;
+
+  wilayahSelect.innerHTML = listWilayah
+    .map(
+      (w) =>
+        `<option value="${escapeHtml(w.id)}">${escapeHtml(w.nama_wilayah)}</option>`,
+    )
+    .join("");
+}
+
+function formatOptionKategori(k) {
+  const satuan = k.satuan || "kg";
+  const tarif = getTarifEfektif(k);
+  const skema = getSkemaKategori(k);
+
+  if (skema === "gratis") {
+    return `<option value="${escapeHtml(k.id)}">[Gratis] ${escapeHtml(k.nama_kategori)} — Rp 0</option>`;
+  }
+  if (skema === "biaya_layanan") {
+    return `<option value="${escapeHtml(k.id)}">[Biaya Angkut] ${escapeHtml(k.nama_kategori)} — ${formatRupiah(tarif)} / ${escapeHtml(satuan)}</option>`;
+  }
+  return `<option value="${escapeHtml(k.id)}">[Nilai Tukar] ${escapeHtml(k.nama_kategori)} — ${formatRupiah(tarif)} / ${escapeHtml(satuan)}</option>`;
+}
+
+function renderKategoriSelect() {
+  const kategoriSelect = document.getElementById("kategoriLaporan");
+  if (!kategoriSelect) return;
+
+  const nilaiTukarList = listKategori.filter(
+    (k) => getSkemaKategori(k) === "nilai_tukar",
+  );
+  const biayaLayananList = listKategori.filter(
+    (k) => getSkemaKategori(k) === "biaya_layanan",
+  );
+  const gratisList = listKategori.filter(
+    (k) => getSkemaKategori(k) === "gratis",
+  );
+
+  let html = `<option value="" disabled selected>Pilih Kategori Sampah</option>`;
+
+  if (nilaiTukarList.length > 0) {
+    html += `<optgroup label="Nilai Tukar (Warga Menerima)">${nilaiTukarList.map(formatOptionKategori).join("")}</optgroup>`;
+  }
+  if (biayaLayananList.length > 0) {
+    html += `<optgroup label="Biaya Layanan (Warga Bayar di Tempat)">${biayaLayananList.map(formatOptionKategori).join("")}</optgroup>`;
+  }
+  if (gratisList.length > 0) {
+    html += `<optgroup label="Sampah Liar / Gratis (Rp 0)">${gratisList.map(formatOptionKategori).join("")}</optgroup>`;
+  } else {
+    html += `<optgroup label="Sampah Liar / Gratis (Rp 0)"><option value="${FALLBACK_LIAR_VALUE}">[Gratis] Sampah Liar / Campuran — Rp 0</option></optgroup>`;
+  }
+
+  kategoriSelect.innerHTML = html;
+}
+
+function perbaruiRingkasanSkemaForm(katTerpilih) {
+  const beratInput = document.getElementById("estimasiBeratJemput");
+  const satuanLabel = document.getElementById("labelSatuanJemput");
+  const badgeTarif = document.getElementById("badgeTarifKategori");
+  const badgeEstimasiBayar = document.getElementById(
+    "badgeEstimasiBayarTempat",
+  );
+  const judulEstimasiEl = document.getElementById("judulEstimasiTransaksi");
+  const ketEstimasiEl = document.getElementById("ketEstimasiTransaksi");
+
+  const skema = getSkemaKategori(katTerpilih);
+  const satuan = katTerpilih?.satuan || "kg";
+  const tarif = katTerpilih ? getTarifEfektif(katTerpilih) : 0;
+  const beratVal = Math.max(0, Number(beratInput?.value || 0));
+  const totalNominal = formatRupiah(Math.round(tarif * beratVal));
+
+  if (satuanLabel) satuanLabel.textContent = satuan;
+  if (badgeTarif) {
+    badgeTarif.textContent =
+      tarif > 0 ? `${formatRupiah(tarif)} / ${satuan}` : "Rp 0";
+  }
+
+  if (skema === "biaya_layanan") {
+    if (judulEstimasiEl) {
+      judulEstimasiEl.textContent = "Estimasi Biaya Layanan (Bayar di Tempat)";
+    }
+    if (ketEstimasiEl) {
+      ketEstimasiEl.textContent =
+        "Dibayarkan warga ke petugas saat penjemputan";
+    }
+    if (badgeEstimasiBayar) {
+      badgeEstimasiBayar.textContent = totalNominal;
+      badgeEstimasiBayar.className =
+        "text-sm font-extrabold text-brandOrangeDark";
+    }
+  } else {
+    if (judulEstimasiEl) {
+      judulEstimasiEl.textContent = "Estimasi Nilai Tukar (Diterima Warga)";
+    }
+    if (ketEstimasiEl) {
+      ketEstimasiEl.textContent =
+        "Perkiraan nilai tukar sampah saat penimbangan/penjemputan";
+    }
+    if (badgeEstimasiBayar) {
+      badgeEstimasiBayar.textContent = totalNominal;
+      badgeEstimasiBayar.className = "text-sm font-extrabold text-brandGreen";
+    }
+  }
+}
+
+export function sinkronkanKategoriDenganLayanan() {
+  const jenisSelect = document.getElementById("jenisLayanan");
+  const kategoriSelect = document.getElementById("kategoriLaporan");
+  const infoBox = document.getElementById("infoSampahLiar");
+  const boxJadwal = document.getElementById("boxJadwalPenjemputan");
+  const jadwalTanggal = document.getElementById("jadwalTanggal");
+  const beratInput = document.getElementById("estimasiBeratJemput");
+  const infoHarga = document.getElementById("infoHargaLayanan");
+  const badgeTarif = document.getElementById("badgeTarifKategori");
+  const badgeEstimasiBayar = document.getElementById(
+    "badgeEstimasiBayarTempat",
+  );
+
+  if (!jenisSelect || !kategoriSelect) return;
+
+  const jenis = jenisSelect.value;
+  const isLiar = jenis === "Sampah Liar";
+
+  if (isLiar) {
+    const katLiar = listKategori.find((k) => isKategoriSampahLiar(k));
+    kategoriSelect.value = katLiar ? String(katLiar.id) : FALLBACK_LIAR_VALUE;
+    infoBox?.classList.remove("hidden");
+    boxJadwal?.classList.add("hidden");
+    if (jadwalTanggal) jadwalTanggal.required = false;
+    if (beratInput) beratInput.required = false;
+    infoHarga?.classList.add("hidden");
+    if (badgeTarif) badgeTarif.textContent = "Rp 0 (Gratis)";
+    if (badgeEstimasiBayar) badgeEstimasiBayar.textContent = "Rp 0 (Gratis)";
+  } else {
+    if (kategoriSelect.value === FALLBACK_LIAR_VALUE) {
+      kategoriSelect.value = "";
+    }
+    infoBox?.classList.add("hidden");
+    boxJadwal?.classList.remove("hidden");
+    if (jadwalTanggal) jadwalTanggal.required = true;
+    if (beratInput) beratInput.required = true;
+    infoHarga?.classList.remove("hidden");
+
+    const katTerpilih = listKategori.find(
+      (k) => String(k.id) === String(kategoriSelect.value),
+    );
+    perbaruiRingkasanSkemaForm(katTerpilih);
+  }
+}
+
+function renderEdukasiCards() {
+  const edukasiContainer = document.getElementById("edukasiCardsContainer");
+  if (!edukasiContainer || listKategori.length === 0) return;
+
+  edukasiContainer.innerHTML = listKategori
+    .map((k, idx) => {
+      const satuan = k.satuan || "kg";
+      const tarif = getTarifEfektif(k);
+      const skema = getSkemaKategori(k);
+
+      const skemaLabel =
+        skema === "gratis"
+          ? "Gratis • Rp 0"
+          : skema === "biaya_layanan"
+            ? `Biaya Angkut • ${formatRupiah(tarif)}/${escapeHtml(satuan)}`
+            : `Nilai Tukar • ${formatRupiah(tarif)}/${escapeHtml(satuan)}`;
+
+      const skemaColor =
+        skema === "biaya_layanan" ? "text-brandOrangeDark" : "text-brandGreen";
+
+      return `
+        <div class="min-w-[220px] bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-brandGreen text-[10px] font-bold">${escapeHtml(k.jenis_limbah)}</span>
+            <span class="text-[10px] font-extrabold ${skemaColor}">${skemaLabel}</span>
+          </div>
+          <p class="text-xs font-extrabold text-brandCharcoal">${idx + 1}. ${escapeHtml(k.nama_kategori)}</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            ${escapeHtml(k.panduan_pemilahan || "Pisahkan sampah sesuai jenisnya agar mudah diangkut petugas.")}
+          </p>
+        </div>`;
+    })
+    .join("");
+
+  if (typeof window.hiasPanduanSlideshow === "function") {
+    window.hiasPanduanSlideshow();
+  }
+}
+
+function renderKalkulatorKategori() {
+  const calcButtons = document.getElementById("calcCategoryButtons");
+  if (!calcButtons) return;
+
+  const katTransaksi = listKategori.filter(
+    (k) => getSkemaKategori(k) !== "gratis" && getTarifEfektif(k) > 0,
+  );
+  if (katTransaksi.length === 0) return;
+
+  calcButtons.className = "grid grid-cols-2 gap-2";
+  selectedTarif = getTarifEfektif(katTransaksi[0]);
+  selectedSatuan = katTransaksi[0].satuan || "kg";
+  selectedSkema = getSkemaKategori(katTransaksi[0]);
+
+  calcButtons.innerHTML = katTransaksi
+    .map((k, idx) => {
+      const aktif = idx === 0;
+      const satuan = k.satuan || "kg";
+      const tarif = getTarifEfektif(k);
+      const skema = getSkemaKategori(k);
+      const tagSkema =
+        skema === "biaya_layanan" ? "Biaya Angkut" : "Nilai Tukar";
+
+      return `
+        <button
+          type="button"
+          data-tarif="${tarif}"
+          data-satuan="${escapeHtml(satuan)}"
+          data-skema="${escapeHtml(skema)}"
+          class="m-cat-btn p-2.5 rounded-xl text-left transition ${
+            aktif
+              ? "border-2 border-brandGreen bg-emerald-50/60"
+              : "border border-slate-200 bg-white"
+          }"
+        >
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[9px] font-bold text-slate-600">${tagSkema}</span>
+          </div>
+          <p class="text-[11px] font-extrabold text-brandCharcoal truncate">${escapeHtml(k.nama_kategori)}</p>
+          <p class="text-[10px] font-semibold text-brandOrangeDark mt-0.5">${formatRupiah(tarif)} / ${escapeHtml(satuan)}</p>
+        </button>`;
+    })
+    .join("");
+
+  const buttons = calcButtons.querySelectorAll(".m-cat-btn");
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedTarif = Number(btn.dataset.tarif || 0);
+      selectedSatuan = btn.dataset.satuan || "kg";
+      selectedSkema = btn.dataset.skema || "nilai_tukar";
+
+      buttons.forEach((b) => {
+        b.classList.remove("border-2", "border-brandGreen", "bg-emerald-50/60");
+        b.classList.add("border", "border-slate-200", "bg-white");
+      });
+
+      btn.classList.remove("border", "border-slate-200", "bg-white");
+      btn.classList.add("border-2", "border-brandGreen", "bg-emerald-50/60");
+      updateMobileCalc();
+    });
+  });
+
+  updateMobileCalc();
+}
+
 async function muatMasterData() {
-  const [{ data: wilayahData }, { data: kategoriData }] = await Promise.all([
+  const [
+    { data: wilayahData, error: wilayahErr },
+    { data: kategoriData, error: kategoriErr },
+  ] = await Promise.all([
     supabase
       .from("wilayah")
       .select("id, nama_wilayah, kecamatan")
@@ -89,112 +400,37 @@ async function muatMasterData() {
       .order("id", { ascending: true }),
   ]);
 
+  if (wilayahErr) {
+    console.error("Gagal memuat master wilayah:", wilayahErr.message);
+  }
+  if (kategoriErr) {
+    console.error("Gagal memuat master kategori sampah:", kategoriErr.message);
+  }
+
   listWilayah = wilayahData || [];
   listKategori = kategoriData || [];
 
-  const wilayahSelect = document.getElementById("wilayahSelect");
-  if (wilayahSelect && listWilayah.length > 0) {
-    wilayahSelect.innerHTML = listWilayah
-      .map(
-        (w) => `<option value="${w.id}">${escapeHtml(w.nama_wilayah)}</option>`,
-      )
-      .join("");
-  }
-
-  const kategoriSelect = document.getElementById("kategoriLaporan");
-  if (kategoriSelect && listKategori.length > 0) {
-    kategoriSelect.innerHTML =
-      `<option value="" disabled selected>Pilih Kategori Sampah</option>` +
-      listKategori
-        .map(
-          (k) =>
-            `<option value="${k.id}">${escapeHtml(k.nama_kategori)} — Rp ${Number(k.estimasi_tarif_per_kg).toLocaleString("id-ID")} / ${escapeHtml(k.satuan || "kg")}</option>`,
-        )
-        .join("");
-  }
-
-  const edukasiContainer = document.getElementById("edukasiCardsContainer");
-  if (edukasiContainer && listKategori.length > 0) {
-    edukasiContainer.innerHTML = listKategori
-      .map(
-        (k, idx) => `
-        <div class="min-w-[220px] bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-sm space-y-1.5">
-          <div class="flex items-center justify-between gap-1">
-            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-brandGreen text-[10px] font-bold">${escapeHtml(k.jenis_limbah)}</span>
-            ${
-              k.estimasi_tarif_per_kg > 0
-                ? `<span class="text-[10px] font-extrabold text-brandOrangeDark">Rp ${Number(k.estimasi_tarif_per_kg).toLocaleString("id-ID")} / ${escapeHtml(k.satuan || "kg")}</span>`
-                : ""
-            }
-          </div>
-          <p class="text-xs font-extrabold text-brandCharcoal">${idx + 1}. ${escapeHtml(k.nama_kategori)}</p>
-          <p class="text-[11px] text-slate-500 leading-relaxed">
-            ${escapeHtml(k.panduan_pemilahan || "Pisahkan sampah sesuai jenisnya agar mudah diangkut petugas.")}
-          </p>
-        </div>`,
-      )
-      .join("");
-  }
-
-  const katBernilai = listKategori.filter((k) => k.estimasi_tarif_per_kg > 0);
-  const calcButtons = document.getElementById("calcCategoryButtons");
-  if (calcButtons && katBernilai.length > 0) {
-    calcButtons.className = "grid grid-cols-2 gap-2";
-    selectedTarif = katBernilai[0].estimasi_tarif_per_kg;
-    selectedSatuan = katBernilai[0].satuan || "kg";
-
-    calcButtons.innerHTML = katBernilai
-      .map(
-        (k, idx) => `
-        <button
-          type="button"
-          data-tarif="${k.estimasi_tarif_per_kg}"
-          data-satuan="${escapeHtml(k.satuan || "kg")}"
-          class="m-cat-btn p-2.5 rounded-xl text-left transition ${
-            idx === 0
-              ? "border-2 border-brandGreen bg-emerald-50/60"
-              : "border border-slate-200 bg-white"
-          }"
-        >
-          <p class="text-[11px] font-extrabold text-brandCharcoal truncate">${escapeHtml(k.nama_kategori)}</p>
-          <p class="text-[10px] font-semibold text-brandOrangeDark mt-0.5">Rp ${Number(k.estimasi_tarif_per_kg).toLocaleString("id-ID")} / ${escapeHtml(k.satuan || "kg")}</p>
-        </button>`,
-      )
-      .join("");
-
-    calcButtons.querySelectorAll(".m-cat-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedTarif = Number(btn.dataset.tarif || 0);
-        selectedSatuan = btn.dataset.satuan || "kg";
-        calcButtons.querySelectorAll(".m-cat-btn").forEach((b) => {
-          b.classList.remove(
-            "border-2",
-            "border-brandGreen",
-            "bg-emerald-50/60",
-          );
-          b.classList.add("border", "border-slate-200", "bg-white");
-        });
-        btn.classList.remove("border", "border-slate-200", "bg-white");
-        btn.classList.add("border-2", "border-brandGreen", "bg-emerald-50/60");
-        updateMobileCalc();
-      });
-    });
-
-    updateMobileCalc();
-  }
+  renderWilayahSelect();
+  renderKategoriSelect();
+  renderEdukasiCards();
+  renderKalkulatorKategori();
+  sinkronkanKategoriDenganLayanan();
 }
 
 export function updateMobileCalc() {
-  const jumlah = Number(
-    document.getElementById("mobileWeightRange")?.value || 5,
-  );
+  const rangeEl = document.getElementById("mobileWeightRange");
+  const jumlah = Math.max(0, Number(rangeEl?.value || 5));
   const badge = document.getElementById("mobileWeightBadge");
   const res = document.getElementById("mobileEstResult");
-  const labelSatuan = selectedSatuan.toLowerCase() === "liter" ? "Liter" : "Kg";
+  const labelSatuan = formatSatuanLabel(selectedSatuan);
 
   if (badge) badge.textContent = `${jumlah} ${labelSatuan}`;
   if (res) {
-    res.textContent = `Rp ${(jumlah * selectedTarif).toLocaleString("id-ID")}`;
+    const nominal = formatRupiah(jumlah * selectedTarif);
+    res.textContent =
+      selectedSkema === "biaya_layanan"
+        ? `${nominal} (Biaya)`
+        : `${nominal} (Tukaran)`;
   }
 }
 
@@ -209,6 +445,7 @@ async function muatLaporanSaya() {
 
   if (error) {
     console.error("Gagal memuat laporan warga:", error.message);
+    showBanner("Gagal memuat daftar laporan: " + error.message, "error");
     return;
   }
 
@@ -222,16 +459,16 @@ function renderStatistikSaya() {
   const prosesEl = document.getElementById("statProses");
   const selesaiEl = document.getElementById("statSelesai");
 
-  if (totalEl) totalEl.textContent = daftarLaporanSaya.length;
+  if (totalEl) totalEl.textContent = String(daftarLaporanSaya.length);
   if (prosesEl) {
-    prosesEl.textContent = daftarLaporanSaya.filter(
-      (i) => i.status === "Diproses",
-    ).length;
+    prosesEl.textContent = String(
+      daftarLaporanSaya.filter((i) => i.status === "Diproses").length,
+    );
   }
   if (selesaiEl) {
-    selesaiEl.textContent = daftarLaporanSaya.filter(
-      (i) => i.status === "Selesai",
-    ).length;
+    selesaiEl.textContent = String(
+      daftarLaporanSaya.filter((i) => i.status === "Selesai").length,
+    );
   }
 }
 
@@ -270,7 +507,7 @@ function renderDaftarTiketSaya() {
 
   container.querySelectorAll(".tiket-card-item").forEach((card) => {
     card.addEventListener("click", () => {
-      const kode = card.dataset.tiket;
+      const kode = card.dataset.tiket || "";
       const field = document.getElementById("searchTicketField");
       if (field) field.value = kode;
       cariTiketByKode(kode);
@@ -309,11 +546,15 @@ export async function cariTiketByKode(kodeRaw) {
     return;
   }
 
-  const { data: riwayatList } = await supabase
+  const { data: riwayatList, error: riwayatErr } = await supabase
     .from("riwayat_penanganan")
     .select("status_baru, catatan_tindakan, petugas_nama, created_at")
     .eq("laporan_id", laporan.id)
     .order("created_at", { ascending: true });
+
+  if (riwayatErr) {
+    console.error("Gagal memuat riwayat penanganan:", riwayatErr.message);
+  }
 
   const fotoHtml = laporan.foto_url
     ? `<img src="${escapeHtml(laporan.foto_url)}" alt="Foto bukti sampah" class="w-full h-36 object-cover rounded-xl border border-emerald-200/80 mt-2" />`
@@ -341,6 +582,7 @@ export async function cariTiketByKode(kodeRaw) {
       <p class="text-xs text-slate-700"><strong>Pelapor:</strong> ${escapeHtml(laporan.nama_pelapor)} (${escapeHtml(laporan.wilayah_nama)})</p>
       <p class="text-xs text-slate-700"><strong>Kategori:</strong> ${escapeHtml(laporan.kategori_nama)} &bull; ${escapeHtml(laporan.jenis_layanan)}</p>
       <p class="text-xs text-slate-700"><strong>Lokasi:</strong> ${escapeHtml(laporan.alamat_lokasi)}</p>
+      ${laporan.catatan ? `<p class="text-xs text-slate-700"><strong>Catatan / Jadwal:</strong> ${escapeHtml(laporan.catatan)}</p>` : ""}
       ${fotoHtml}
       <div class="pt-2 border-t border-emerald-200/70">
         <p class="text-[11px] font-bold text-brandGreen mb-1">Riwayat Penanganan:</p>
@@ -352,11 +594,10 @@ export async function cariTiketByKode(kodeRaw) {
 }
 
 async function uploadFotoBukti(file) {
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedTypes.includes(file.type)) {
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     throw new Error("Format foto harus JPG, PNG, atau WEBP.");
   }
-  if (file.size > 5 * 1024 * 1024) {
+  if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error("Ukuran foto maksimal 5 MB.");
   }
 
@@ -381,23 +622,91 @@ async function uploadFotoBukti(file) {
   return pubData?.publicUrl || null;
 }
 
+function resetFormLaporan() {
+  document.getElementById("laporanForm")?.reset();
+  const jadwalTanggalEl = document.getElementById("jadwalTanggal");
+  if (jadwalTanggalEl) {
+    jadwalTanggalEl.value = new Date().toISOString().split("T")[0];
+  }
+  const beratEl = document.getElementById("estimasiBeratJemput");
+  if (beratEl) {
+    beratEl.value = "3";
+  }
+  isiDataProfilKeForm();
+  sinkronkanKategoriDenganLayanan();
+  document.getElementById("fotoPreview")?.classList.add("hidden");
+  const lbl = document.getElementById("fotoLabel");
+  if (lbl) lbl.textContent = "Ketuk untuk ambil atau pilih foto bukti";
+}
+
+function susunCatatanDenganJadwal(jenisLayanan, catatanRaw, kategoriObj) {
+  const cleanCatatan = String(catatanRaw || "").trim();
+  if (cleanCatatan.includes("[Jadwal Jemput:")) {
+    return cleanCatatan;
+  }
+  if (jenisLayanan !== "Angkut Terjadwal") {
+    return cleanCatatan || null;
+  }
+
+  const tgl = document.getElementById("jadwalTanggal")?.value || "";
+  const sesi = document.getElementById("jadwalSesi")?.value || "";
+  const beratVal = Math.max(
+    0,
+    Number(document.getElementById("estimasiBeratJemput")?.value || 0),
+  );
+  const satuan = kategoriObj?.satuan || "kg";
+  const tarif = kategoriObj ? getTarifEfektif(kategoriObj) : 0;
+  const skema = getSkemaKategori(kategoriObj);
+  const totalNominal = formatRupiah(Math.round(tarif * beratVal));
+
+  const labelSkema =
+    skema === "biaya_layanan"
+      ? `Biaya Layanan (Bayar di Tempat): ${totalNominal}`
+      : `Nilai Tukar (Diterima Warga): ${totalNominal}`;
+
+  const ringkasanTag = tgl
+    ? `[Jadwal Jemput: ${tgl}${sesi ? ` | ${sesi}` : ""} | Estimasi Berat: ${beratVal} ${satuan} | ${labelSkema}]`
+    : "";
+
+  if (!ringkasanTag) return cleanCatatan || null;
+  return cleanCatatan ? `${ringkasanTag} ${cleanCatatan}` : ringkasanTag;
+}
+
 async function handleSubmitLaporan(e) {
   e.preventDefault();
   clearBanner();
 
   const btnSubmit = document.getElementById("btnSubmitLaporan");
-  const namaPelapor = document.getElementById("pelaporNama").value.trim();
-  const noHpPelapor = document.getElementById("pelaporHp").value.trim();
-  const wilayahId = Number(document.getElementById("wilayahSelect").value);
-  const kategoriId = Number(document.getElementById("kategoriLaporan").value);
-  const jenisLayanan = document.getElementById("jenisLayanan").value;
-  const alamatLokasi = document.getElementById("alamatLokasi").value.trim();
-  const catatan =
-    document.getElementById("catatanLaporan")?.value.trim() || null;
+  const namaPelapor =
+    document.getElementById("pelaporNama")?.value.trim() || "";
+  const noHpPelapor = document.getElementById("pelaporHp")?.value.trim() || "";
+  const wilayahId = Number(
+    document.getElementById("wilayahSelect")?.value || 0,
+  );
+  const kategoriRawVal =
+    document.getElementById("kategoriLaporan")?.value || "";
+  const kategoriId = Number(kategoriRawVal || 0);
+  const isFallbackLiar = kategoriRawVal === FALLBACK_LIAR_VALUE;
+  const jenisLayanan =
+    document.getElementById("jenisLayanan")?.value || "Angkut Terjadwal";
+  const jadwalTanggal =
+    document.getElementById("jadwalTanggal")?.value.trim() || "";
+  const estimasiBerat = Number(
+    document.getElementById("estimasiBeratJemput")?.value || 0,
+  );
+  const alamatLokasi =
+    document.getElementById("alamatLokasi")?.value.trim() || "";
+  const catatanRaw = document.getElementById("catatanLaporan")?.value || "";
   const fileInput = document.getElementById("fotoBukti");
   const file = fileInput?.files?.[0];
 
-  if (!namaPelapor || !noHpPelapor || !kategoriId || !alamatLokasi || !file) {
+  if (
+    !namaPelapor ||
+    !noHpPelapor ||
+    (!kategoriId && !isFallbackLiar) ||
+    !alamatLokasi ||
+    !file
+  ) {
     showBanner(
       "Pilih kategori sampah, lengkapi semua kolom wajib, dan unggah foto bukti.",
       "error",
@@ -405,11 +714,36 @@ async function handleSubmitLaporan(e) {
     return;
   }
 
-  const wilayahObj = listWilayah.find((w) => Number(w.id) === wilayahId);
-  const kategoriObj = listKategori.find((k) => Number(k.id) === kategoriId);
+  if (jenisLayanan === "Angkut Terjadwal" && !jadwalTanggal) {
+    showBanner(
+      "Tanggal jadwal penjemputan wajib diisi untuk layanan Angkut Terjadwal.",
+      "error",
+    );
+    return;
+  }
 
-  btnSubmit.disabled = true;
-  btnSubmit.textContent = "Mengunggah & Membuat Tiket...";
+  if (jenisLayanan === "Angkut Terjadwal" && estimasiBerat <= 0) {
+    showBanner(
+      "Perkiraan berat/jumlah sampah wajib lebih dari 0 untuk layanan Angkut Terjadwal.",
+      "error",
+    );
+    return;
+  }
+
+  const wilayahObj = listWilayah.find((w) => Number(w.id) === wilayahId);
+  const kategoriObj = isFallbackLiar
+    ? null
+    : listKategori.find((k) => Number(k.id) === kategoriId);
+  const catatanFinal = susunCatatanDenganJadwal(
+    jenisLayanan,
+    catatanRaw,
+    kategoriObj,
+  );
+
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = "Mengunggah & Membuat Tiket...";
+  }
 
   try {
     const fotoUrl = await uploadFotoBukti(file);
@@ -424,10 +758,12 @@ async function handleSubmitLaporan(e) {
         wilayah_id: wilayahObj ? wilayahObj.id : null,
         wilayah_nama: wilayahObj ? wilayahObj.nama_wilayah : "Umum",
         kategori_id: kategoriObj ? kategoriObj.id : null,
-        kategori_nama: kategoriObj ? kategoriObj.nama_kategori : "Umum",
+        kategori_nama: kategoriObj
+          ? kategoriObj.nama_kategori
+          : "Sampah Liar / Campuran",
         jenis_layanan: jenisLayanan,
         alamat_lokasi: alamatLokasi,
-        catatan,
+        catatan: catatanFinal,
         foto_url: fotoUrl,
         status: "Pending",
       })
@@ -439,13 +775,7 @@ async function handleSubmitLaporan(e) {
     }
 
     tiketTerakhirDibuat = inserted?.nomor_tiket || "-";
-
-    document.getElementById("laporanForm").reset();
-    isiDataProfilKeForm();
-    document.getElementById("fotoPreview")?.classList.add("hidden");
-    const lbl = document.getElementById("fotoLabel");
-    if (lbl) lbl.textContent = "Ketuk untuk ambil atau pilih foto bukti";
-
+    resetFormLaporan();
     await muatLaporanSaya();
 
     const codeEl = document.getElementById("generatedTicketCode");
@@ -456,12 +786,14 @@ async function handleSubmitLaporan(e) {
     modal?.classList.add("flex");
   } catch (err) {
     showBanner(
-      err.message || "Terjadi kesalahan saat mengirim laporan.",
+      err?.message || "Terjadi kesalahan saat mengirim laporan.",
       "error",
     );
   } finally {
-    btnSubmit.disabled = false;
-    btnSubmit.textContent = "Kirim Laporan & Buat Tiket";
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "Kirim Laporan & Buat Tiket";
+    }
   }
 }
 
@@ -476,24 +808,7 @@ function isiDataProfilKeForm() {
   }
 }
 
-export async function initDashboardWarga() {
-  const authInfo = await requireAuth({
-    allowedRoles: [ROLES.WARGA],
-    fromSubfolder: true,
-  });
-  if (!authInfo) return;
-
-  activeUser = authInfo.user;
-  activeProfil = authInfo.profil;
-
-  const namaHeader = document.getElementById("headerUserName");
-  if (namaHeader) {
-    namaHeader.textContent = activeProfil?.nama_lengkap || "Warga SampahKu";
-  }
-
-  isiDataProfilKeForm();
-  await Promise.all([muatMasterData(), muatLaporanSaya()]);
-
+function bindEvents() {
   document
     .getElementById("btnLogoutWarga")
     ?.addEventListener("click", () => logoutUser(true));
@@ -503,6 +818,18 @@ export async function initDashboardWarga() {
     ?.addEventListener("submit", handleSubmitLaporan);
 
   document
+    .getElementById("jenisLayanan")
+    ?.addEventListener("change", sinkronkanKategoriDenganLayanan);
+
+  document
+    .getElementById("kategoriLaporan")
+    ?.addEventListener("change", sinkronkanKategoriDenganLayanan);
+
+  document
+    .getElementById("estimasiBeratJemput")
+    ?.addEventListener("input", sinkronkanKategoriDenganLayanan);
+
+  document
     .getElementById("mobileWeightRange")
     ?.addEventListener("input", updateMobileCalc);
 
@@ -510,7 +837,8 @@ export async function initDashboardWarga() {
     .getElementById("headerTrackForm")
     ?.addEventListener("submit", (e) => {
       e.preventDefault();
-      const val = document.getElementById("headerTicketInput")?.value.trim();
+      const val =
+        document.getElementById("headerTicketInput")?.value.trim() || "";
       switchTab("tiket");
       if (val) {
         const field = document.getElementById("searchTicketField");
@@ -543,7 +871,7 @@ export async function initDashboardWarga() {
     const label = document.getElementById("fotoLabel");
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_FILE_SIZE_BYTES) {
       alert("Ukuran foto maksimal 5 MB.");
       event.target.value = "";
       return;
@@ -553,7 +881,7 @@ export async function initDashboardWarga() {
     const reader = new FileReader();
     reader.onload = (ev) => {
       if (preview) {
-        preview.src = ev.target.result;
+        preview.src = ev.target?.result || "";
         preview.classList.remove("hidden");
       }
     };
@@ -567,4 +895,33 @@ export async function initDashboardWarga() {
   document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.nav));
   });
+}
+
+export async function initDashboardWarga() {
+  const authInfo = await requireAuth({
+    allowedRoles: [ROLES.WARGA],
+    fromSubfolder: true,
+  });
+  if (!authInfo) return;
+
+  activeUser = authInfo.user;
+  activeProfil = authInfo.profil;
+
+  const namaHeader = document.getElementById("headerUserName");
+  if (namaHeader) {
+    namaHeader.textContent = activeProfil?.nama_lengkap || "Warga SampahKu";
+  }
+
+  isiDataProfilKeForm();
+  await Promise.all([muatMasterData(), muatLaporanSaya()]);
+  bindEvents();
+}
+
+if (typeof window !== "undefined") {
+  window.SampahKuWarga = {
+    switchTab,
+    updateMobileCalc,
+    cariTiketByKode,
+    sinkronkanKategoriDenganLayanan,
+  };
 }

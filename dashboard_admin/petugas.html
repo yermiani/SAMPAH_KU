@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SampahKu — Dashboard Petugas Kebersihan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brandGreen: "#1b5e4b",
+              brandGreenMid: "#28b381",
+              brandGreenDark: "#124234",
+              brandOrange: "#f9a03b",
+              brandOrangeDark: "#e08620",
+              brandCharcoal: "#1d2925",
+              brandLightBg: "#f4f9f6",
+            },
+            fontFamily: {
+              sans: ["Plus Jakarta Sans", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      *::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+    </style>
+  </head>
+  <body class="font-sans bg-[#eef4f1] text-brandCharcoal antialiased">
+    <div
+      class="max-w-md mx-auto min-h-screen bg-brandLightBg shadow-2xl flex flex-col relative pb-24"
+    >
+      <!-- HEADER MOBILE PETUGAS -->
+      <header
+        class="bg-gradient-to-br from-brandGreenDark via-brandGreen to-brandGreenMid text-white px-5 pt-5 pb-6 rounded-b-3xl shadow-md"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-brandOrange shrink-0 shadow-sm"
+            >
+              <i data-lucide="recycle" class="w-5 h-5 stroke-[2.5]"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold text-emerald-100/90">
+                Petugas Lapangan &bull;
+                <span class="font-extrabold text-white">
+                  Sampah<span class="text-brandOrange">Ku</span>
+                </span>
+              </p>
+              <h1
+                id="petugasHeaderName"
+                class="text-base font-extrabold truncate"
+              >
+                Petugas Kebersihan
+              </h1>
+              <p
+                id="petugasWilayahBadge"
+                class="text-[11px] text-amber-200 font-semibold truncate"
+              >
+                Wilayah Tugas: Semua Wilayah
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="btnRefreshPetugas"
+            aria-label="Muat ulang data tugas"
+            class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition shrink-0"
+          >
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-white"></i>
+          </button>
+        </div>
+
+        <!-- RINGKASAN STATISTIK -->
+        <div class="grid grid-cols-3 gap-2.5 mt-4">
+          <div
+            class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15"
+          >
+            <p class="text-[10px] font-bold text-emerald-100">Menunggu</p>
+            <p id="statPetugasPending" class="text-xl font-extrabold mt-0.5">
+              0
+            </p>
+          </div>
+          <div
+            class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15"
+          >
+            <p class="text-[10px] font-bold text-amber-200">Diproses</p>
+            <p id="statPetugasDiproses" class="text-xl font-extrabold mt-0.5">
+              0
+            </p>
+          </div>
+          <div
+            class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15"
+          >
+            <p class="text-[10px] font-bold text-emerald-200">Selesai</p>
+            <p id="statPetugasSelesai" class="text-xl font-extrabold mt-0.5">
+              0
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <!-- ALERT NOTIFIKASI -->
+      <div class="px-4 pt-3">
+        <div id="petugas-alert" class="hidden" role="alert"></div>
+      </div>
+
+      <!-- KONTEN UTAMA -->
+      <main class="flex-1 px-4 py-3 space-y-4">
+        <!-- TAB 1: DAFTAR TUGAS -->
+        <section id="petugas-tab-tugas" class="petugas-tab-view space-y-3">
+          <div
+            class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 space-y-2.5"
+          >
+            <div class="relative">
+              <i
+                data-lucide="search"
+                class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+              ></i>
+              <input
+                type="text"
+                id="cariTugasPetugas"
+                placeholder="Cari nomor tiket, alamat, atau kategori..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+              />
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                data-filter-tugas="aktif"
+                class="tugas-filter-btn px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-brandGreen text-white whitespace-nowrap"
+              >
+                Tugas Aktif
+              </button>
+              <button
+                type="button"
+                data-filter-tugas="Pending"
+                class="tugas-filter-btn px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 whitespace-nowrap"
+              >
+                Pending
+              </button>
+              <button
+                type="button"
+                data-filter-tugas="Diproses"
+                class="tugas-filter-btn px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 whitespace-nowrap"
+              >
+                Diproses
+              </button>
+              <button
+                type="button"
+                data-filter-tugas="semua"
+                class="tugas-filter-btn px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 whitespace-nowrap"
+              >
+                Semua
+              </button>
+            </div>
+          </div>
+
+          <div id="daftarTugasPetugas" class="space-y-3"></div>
+        </section>
+
+        <!-- TAB 2: RIWAYAT SELESAI -->
+        <section
+          id="petugas-tab-riwayat"
+          class="petugas-tab-view hidden space-y-3"
+        >
+          <div
+            class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70"
+          >
+            <h2 class="text-sm font-extrabold text-brandCharcoal">
+              Riwayat Laporan Selesai
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Daftar laporan kebersihan yang telah selesai ditangani.
+            </p>
+          </div>
+          <div id="daftarRiwayatPetugas" class="space-y-3"></div>
+        </section>
+
+        <!-- TAB 3: PROFIL PETUGAS -->
+        <section
+          id="petugas-tab-profil"
+          class="petugas-tab-view hidden space-y-3"
+        >
+          <div
+            class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-3"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-12 h-12 rounded-2xl bg-emerald-100 text-brandGreen flex items-center justify-center"
+              >
+                <i data-lucide="user-check" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2
+                  id="profilPetugasNama"
+                  class="text-sm font-extrabold text-brandCharcoal"
+                >
+                  -
+                </h2>
+                <p id="profilPetugasHp" class="text-xs text-slate-500">-</p>
+                <span
+                  class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-brandOrangeDark text-[10px] font-extrabold uppercase"
+                  >Petugas Kebersihan</span
+                >
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 text-xs space-y-1.5">
+              <p class="text-slate-500">
+                Wilayah Tugas:
+                <strong id="profilPetugasWilayah" class="text-brandCharcoal"
+                  >Semua Wilayah</strong
+                >
+              </p>
+            </div>
+
+            <button
+              type="button"
+              id="btnLogoutPetugas"
+              class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition mt-2"
+            >
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar Akun</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- BOTTOM NAVIGATION BAR -->
+      <nav
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-around z-30 shadow-lg"
+      >
+        <button
+          type="button"
+          data-petugas-nav="tugas"
+          class="petugas-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-brandGreen font-extrabold text-[11px]"
+        >
+          <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+          <span>Tugas</span>
+        </button>
+
+        <button
+          type="button"
+          data-petugas-nav="riwayat"
+          class="petugas-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-slate-400 font-semibold text-[11px]"
+        >
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span>Selesai</span>
+        </button>
+
+        <button
+          type="button"
+          data-petugas-nav="profil"
+          class="petugas-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-slate-400 font-semibold text-[11px]"
+        >
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span>Profil</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- MODAL UPDATE PROGRESS LAPANGAN -->
+    <div
+      id="modalUpdateTugas"
+      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl"
+      >
+        <div
+          class="flex items-center justify-between border-b border-slate-100 pb-3"
+        >
+          <div>
+            <span id="ptTiket" class="text-sm font-extrabold text-brandGreen"
+              >SMK-2026-0001</span
+            >
+            <p id="ptWilayahLokasi" class="text-xs text-slate-500">-</p>
+          </div>
+          <button
+            type="button"
+            id="btnCloseModalPetugas"
+            class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <img
+          id="ptFoto"
+          alt="Foto bukti sampah"
+          class="w-full h-44 object-cover rounded-2xl border border-slate-200 bg-slate-100"
+        />
+
+        <div class="bg-slate-50 rounded-2xl p-3.5 text-xs space-y-1.5">
+          <p><strong>Layanan:</strong> <span id="ptLayanan">-</span></p>
+          <p><strong>Kategori:</strong> <span id="ptKategori">-</span></p>
+          <p>
+            <strong>Pelapor:</strong> <span id="ptPelapor">-</span> (<span
+              id="ptHp"
+              >-</span
+            >)
+          </p>
+          <p><strong>Catatan Warga:</strong> <span id="ptCatatan">-</span></p>
+        </div>
+
+        <form id="formUpdateTugasPetugas" class="space-y-3">
+          <input type="hidden" id="ptLaporanId" />
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Status Penanganan Lapangan *</label
+            >
+            <select
+              id="ptStatusSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+            >
+              <option value="Diproses">
+                Diproses (Sedang Diangkut / Dibersihkan)
+              </option>
+              <option value="Selesai">Selesai (Tuntas &amp; Bersih)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Catatan Tindakan Petugas *</label
+            >
+            <textarea
+              id="ptCatatanTindakan"
+              rows="2"
+              required
+              placeholder="Contoh: Sampah sudah diangkut armada dan lokasi dibersihkan."
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSimpanTugasPetugas"
+            class="w-full py-3 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-extrabold shadow-md transition"
+          >
+            Simpan Progres Lapangan
+          </button>
+        </form>
+
+        <div class="space-y-1.5 pt-1">
+          <p class="text-xs font-extrabold text-brandCharcoal">
+            Histori Penanganan
+          </p>
+          <ul
+            id="ptRiwayatList"
+            class="space-y-1 text-xs text-slate-600 list-disc pl-5"
+          ></ul>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { initDashboardPetugas } from "../js/petugas.js";
+      lucide.createIcons();
+      await initDashboardPetugas();
+    </script>
+  </body>
+</html>

@@ -10,11 +10,16 @@ export function normalisasiPeran(peranRaw) {
   return ROLES.WARGA;
 }
 
+export function isAdminRole(peranRaw) {
+  const peran = normalisasiPeran(peranRaw);
+  return peran === ROLES.ADMIN || peran === ROLES.SUPER_ADMIN;
+}
+
 export function getRedirectPathByRole(peranRaw, fromSubfolder = false) {
   const peran = normalisasiPeran(peranRaw);
   const prefix = fromSubfolder ? "../" : "";
 
-  if (peran === ROLES.SUPER_ADMIN || peran === ROLES.ADMIN) {
+  if (isAdminRole(peran)) {
     return `${prefix}dashboard_admin/dashboard.html`;
   }
   if (peran === ROLES.PETUGAS) {
@@ -59,12 +64,14 @@ export async function getCurrentUserAndProfile() {
 export async function requireAuth({
   allowedRoles = [],
   fromSubfolder = false,
+  loginPath = null,
 } = {}) {
   const authInfo = await getCurrentUserAndProfile();
-  const loginUrl = fromSubfolder ? "../login.html" : "login.html";
+  const defaultLogin = fromSubfolder ? "../login.html" : "login.html";
+  const targetLogin = loginPath || defaultLogin;
 
   if (!authInfo.user) {
-    window.location.href = loginUrl;
+    window.location.href = targetLogin;
     return null;
   }
 
@@ -89,7 +96,7 @@ export async function loginWithEmail(email, password) {
   const uid = data?.user?.id;
   const { data: profil } = await supabase
     .from("profil")
-    .select("peran, nama_lengkap")
+    .select("peran, nama_lengkap, wilayah_tugas, no_hp")
     .eq("id", uid)
     .maybeSingle();
 
@@ -103,6 +110,25 @@ export async function loginWithEmail(email, password) {
     profil,
     peran,
   };
+}
+
+export async function loginAdminWithEmail(email, password) {
+  const res = await loginWithEmail(email, password);
+  if (!res.ok) {
+    return res;
+  }
+
+  if (!isAdminRole(res.peran)) {
+    await supabase.auth.signOut();
+    return {
+      ok: false,
+      message:
+        "Akun ini tidak memiliki hak akses Admin. Gunakan halaman login sesuai peran Anda.",
+      peran: res.peran,
+    };
+  }
+
+  return res;
 }
 
 export async function registerWarga({ nama_lengkap, no_hp, email, password }) {
@@ -145,7 +171,16 @@ export async function registerWarga({ nama_lengkap, no_hp, email, password }) {
   };
 }
 
-export async function logoutUser(fromSubfolder = false) {
+export async function logoutUser(fromSubfolder = false, redirectTo = null) {
   await supabase.auth.signOut();
+  if (redirectTo) {
+    window.location.href = redirectTo;
+    return;
+  }
   window.location.href = fromSubfolder ? "../login.html" : "login.html";
+}
+
+export async function logoutAdmin(fromSubfolder = true) {
+  const target = fromSubfolder ? "./login.html" : "dashboard_admin/login.html";
+  await logoutUser(fromSubfolder, target);
 }

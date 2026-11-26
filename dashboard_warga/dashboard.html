@@ -36,18 +36,20 @@
       };
     </script>
     <style>
-      * {
+      *,
+      *::before,
+      *::after {
         -webkit-tap-highlight-color: transparent;
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      *::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
       }
       body {
         background-color: #e5ece8;
-      }
-      .no-scrollbar::-webkit-scrollbar {
-        display: none;
-      }
-      .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
       }
       .safe-bottom {
         padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.65rem);
@@ -57,30 +59,53 @@
   <body
     class="font-sans text-brandCharcoal antialiased flex justify-center min-h-screen"
   >
-    <!-- MOBILE APP SHELL (GOJEK STYLE) -->
+    <!-- MOBILE APP SHELL (LEBAR IDEAL 440PX) -->
     <div
-      class="w-full max-w-[440px] bg-[#f6f8f7] min-h-screen shadow-2xl relative flex flex-col border-x border-slate-200/80 pb-24"
+      class="w-full max-w-[440px] bg-[#f6f8f7] min-h-screen shadow-2xl relative flex flex-col border-x border-slate-200/80 pb-24 overflow-x-hidden"
     >
-      <!-- TOP APP BAR (SEARCH + IKON PROFIL) -->
+      <!-- TOP APP BAR (LOGO + SEARCH + IKON PROFIL) -->
       <header
-        class="sticky top-0 z-40 bg-brandGreen text-white px-4 pt-3.5 pb-4 shadow-sm"
+        class="sticky top-0 z-40 bg-brandGreen text-white px-3.5 pt-3 pb-3.5 shadow-sm"
       >
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2">
+          <!-- Brand Logo Sampahku -->
+          <a
+            href="#tab-home"
+            data-go-tab="home"
+            class="flex items-center gap-2 shrink-0 pr-0.5 group"
+          >
+            <div
+              class="w-9 h-9 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center text-brandOrange shadow-sm group-active:scale-95 transition"
+            >
+              <i data-lucide="recycle" class="w-5 h-5 stroke-[2.5]"></i>
+            </div>
+            <div>
+              <span
+                class="text-sm font-extrabold tracking-tight block leading-none text-white"
+              >
+                Sampah<span class="text-brandOrange">ku</span>
+              </span>
+              <span class="text-[9px] text-emerald-100 block mt-0.5">
+                Ramah Lingkungan
+              </span>
+            </div>
+          </a>
+
           <!-- Search Bar Tiket -->
-          <form id="headerTrackForm" class="relative flex-1">
+          <form id="headerTrackForm" class="relative flex-1 min-w-0">
             <input
               type="text"
               id="headerTicketInput"
-              placeholder="Lacak tiket laporan (SMK-2026-...)..."
-              class="w-full pl-9 pr-14 py-2.5 rounded-full bg-white text-brandCharcoal placeholder-slate-400 text-xs font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-brandOrange"
+              placeholder="Lacak tiket (SMK-2026-...)..."
+              class="w-full pl-8 pr-11 py-2 rounded-full bg-white text-brandCharcoal placeholder-slate-400 text-[11px] font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-brandOrange"
             />
             <i
               data-lucide="search"
-              class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+              class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
             ></i>
             <button
               type="submit"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full bg-brandGreen text-white text-[10px] font-bold hover:bg-brandGreenDark transition"
+              class="absolute right-1 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-brandGreen text-white text-[10px] font-bold hover:bg-brandGreenDark transition"
             >
               Cek
             </button>
@@ -91,11 +116,11 @@
             type="button"
             id="btnOpenProfilModal"
             aria-label="Profil Akun Warga"
-            class="w-10 h-10 rounded-full bg-white text-brandGreen flex items-center justify-center shadow-sm border-2 border-emerald-200 shrink-0 active:scale-95 transition relative"
+            class="w-9 h-9 rounded-full bg-white text-brandGreen flex items-center justify-center shadow-sm border-2 border-emerald-200 shrink-0 active:scale-95 transition relative"
           >
-            <i data-lucide="user" class="w-5 h-5"></i>
+            <i data-lucide="user" class="w-4 h-4"></i>
             <span
-              class="w-2.5 h-2.5 rounded-full bg-brandGreenMid border-2 border-white absolute -bottom-0.5 -right-0.5"
+              class="w-2 h-2 rounded-full bg-brandGreenMid border-2 border-white absolute -bottom-0.5 -right-0.5"
             ></span>
           </button>
         </div>
@@ -134,7 +159,7 @@
             <!-- Floating Card Status Laporan -->
             <div class="px-4 -mt-12">
               <div
-                class="bg-white rounded-3xl p-3.5 shadow-md border border-slate-200/70 flex items-center justify-between gap-2"
+                class="bg-white rounded-3xl p-3.5 shadow-md border border-slate-200/70 flex items-center justify-between gap-2.5"
               >
                 <div
                   class="bg-brandLightBg rounded-2xl px-3 py-2.5 flex-1 border border-emerald-100"
@@ -173,20 +198,20 @@
                   </div>
                 </div>
 
-                <!-- 3 Tombol Aksi Cepat -->
-                <div class="flex items-center gap-2 pr-1">
+                <!-- 2 Tombol Aksi Cepat (Jadi Petugas & Riwayat) -->
+                <div class="flex items-center gap-2.5 pr-1">
                   <button
                     type="button"
-                    data-go-tab="lapor"
+                    data-open-petugas-modal
                     class="flex flex-col items-center gap-1 group"
                   >
                     <div
-                      class="w-10 h-10 rounded-2xl bg-brandGreen text-white flex items-center justify-center shadow-sm group-active:scale-95 transition"
+                      class="w-11 h-11 rounded-2xl bg-brandGreen text-white flex items-center justify-center shadow-sm group-active:scale-95 transition"
                     >
-                      <i data-lucide="plus" class="w-5 h-5"></i>
+                      <i data-lucide="badge-check" class="w-5 h-5"></i>
                     </div>
                     <span class="text-[10px] font-bold text-slate-700"
-                      >Lapor</span
+                      >Jadi Petugas</span
                     >
                   </button>
 
@@ -196,27 +221,12 @@
                     class="flex flex-col items-center gap-1 group"
                   >
                     <div
-                      class="w-10 h-10 rounded-2xl bg-brandOrange text-white flex items-center justify-center shadow-sm group-active:scale-95 transition"
+                      class="w-11 h-11 rounded-2xl bg-brandOrange text-white flex items-center justify-center shadow-sm group-active:scale-95 transition"
                     >
                       <i data-lucide="history" class="w-5 h-5"></i>
                     </div>
                     <span class="text-[10px] font-bold text-slate-700"
                       >Riwayat</span
-                    >
-                  </button>
-
-                  <button
-                    type="button"
-                    id="btnQuickProfil"
-                    class="flex flex-col items-center gap-1 group"
-                  >
-                    <div
-                      class="w-10 h-10 rounded-2xl bg-emerald-100 text-brandGreen flex items-center justify-center shadow-sm group-active:scale-95 transition"
-                    >
-                      <i data-lucide="user-check" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-[10px] font-bold text-slate-700"
-                      >Profil</span
                     >
                   </button>
                 </div>
@@ -233,7 +243,7 @@
                 <button
                   type="button"
                   data-go-tab="lapor"
-                  data-preset-layanan="Laporan Tumpukan"
+                  data-preset-layanan="Sampah Liar"
                   class="quick-service-btn flex flex-col items-center gap-1.5 group"
                 >
                   <div
@@ -243,7 +253,7 @@
                   </div>
                   <span
                     class="text-[11px] font-bold text-brandCharcoal leading-tight"
-                    >Lapor<br />Tumpukan</span
+                    >Sampah<br />Liar</span
                   >
                 </button>
 
@@ -308,14 +318,14 @@
                 <span
                   class="inline-block px-2 py-0.5 rounded-full bg-brandOrange text-brandCharcoal text-[9px] font-extrabold uppercase"
                 >
-                  Bebas Biaya
+                  Transparan &amp; Terjadwal
                 </span>
                 <h2 class="text-sm font-extrabold leading-snug">
                   Lingkungan Bersih Mulai dari Laporanmu
                 </h2>
                 <p class="text-[11px] text-emerald-100 leading-relaxed">
-                  Foto titik sampah, kirim dalam 30 detik, pantau petugas sampai
-                  tuntas.
+                  Lapor sampah liar gratis (Rp 0) atau jadwalkan jemput daur
+                  ulang &amp; angkut sampah.
                 </p>
               </div>
               <button
@@ -329,29 +339,64 @@
             </div>
           </div>
 
-          <!-- EDUKASI & TARIF SAMPAH (HORIZONTAL CAROUSEL) -->
+          <!-- EDUKASI & TARIF SAMPAH (COLORFUL SLIDESHOW) -->
           <div class="px-4 space-y-2.5">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-brandCharcoal">
-                Panduan &amp; Tarif Pemilahan
-              </h3>
-              <span class="text-[11px] text-brandGreen font-bold"
-                >Geser &rarr;</span
-              >
+              <div class="flex items-center gap-2">
+                <div
+                  class="w-7 h-7 rounded-xl bg-gradient-to-br from-brandGreen to-brandGreenMid text-white flex items-center justify-center shadow-sm"
+                >
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                </div>
+                <div>
+                  <h3
+                    class="text-sm font-extrabold text-brandCharcoal leading-none"
+                  >
+                    Panduan &amp; Tarif Pemilahan
+                  </h3>
+                  <p class="text-[10px] text-slate-500 mt-0.5">
+                    Slide otomatis atau geser kartu kategori
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="btnSlidePrev"
+                  aria-label="Slide sebelumnya"
+                  class="w-7 h-7 rounded-full bg-white border border-slate-200 text-brandCharcoal hover:bg-emerald-50 hover:text-brandGreen flex items-center justify-center shadow-sm active:scale-90 transition"
+                >
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button
+                  type="button"
+                  id="btnSlideNext"
+                  aria-label="Slide berikutnya"
+                  class="w-7 h-7 rounded-full bg-brandGreen text-white hover:bg-brandGreenDark flex items-center justify-center shadow-sm active:scale-90 transition"
+                >
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
 
             <div
               id="edukasiCardsContainer"
-              class="flex gap-3 overflow-x-auto no-scrollbar pb-1"
+              class="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1"
             >
               <div
-                class="min-w-[220px] bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-sm space-y-1.5"
+                class="min-w-[265px] max-w-[265px] snap-start bg-gradient-to-br from-emerald-600 via-brandGreen to-teal-700 text-white p-4 rounded-3xl shadow-md space-y-1.5"
               >
-                <p class="text-xs font-extrabold text-brandCharcoal">
-                  Memuat panduan...
+                <p class="text-xs font-extrabold">
+                  Memuat panduan &amp; tarif...
                 </p>
               </div>
             </div>
+
+            <div
+              id="edukasiSlideDots"
+              class="flex items-center justify-center gap-1.5 pt-0.5"
+            ></div>
           </div>
 
           <!-- KALKULATOR ESTIMASI NILAI SAMPAH -->
@@ -367,7 +412,7 @@
                     data-lucide="calculator"
                     class="w-4 h-4 text-brandOrange"
                   ></i>
-                  Simulasi Nilai Sampah
+                  Simulasi Nilai &amp; Biaya Sampah
                 </h3>
                 <span
                   id="mobileWeightBadge"
@@ -394,7 +439,7 @@
                 class="flex items-center justify-between bg-brandCharcoal text-white px-3.5 py-2.5 rounded-2xl"
               >
                 <div>
-                  <p class="text-[10px] text-slate-300">Estimasi Nilai Tukar</p>
+                  <p class="text-[10px] text-slate-300">Perkiraan Transaksi</p>
                   <p
                     id="mobileEstResult"
                     class="text-base font-extrabold text-brandOrange"
@@ -405,7 +450,8 @@
                 <button
                   type="button"
                   data-go-tab="lapor"
-                  class="px-3.5 py-1.5 rounded-full bg-brandGreenMid text-white text-xs font-bold active:scale-95 transition"
+                  data-preset-layanan="Angkut Terjadwal"
+                  class="quick-service-btn px-3.5 py-1.5 rounded-full bg-brandGreenMid text-white text-xs font-bold active:scale-95 transition"
                 >
                   Jemput Sekarang
                 </button>
@@ -424,7 +470,7 @@
               >Form Pelaporan Warga</span
             >
             <h2 class="text-base font-extrabold text-brandCharcoal mt-1">
-              Lapor Penumpukan / Minta Pengangkutan
+              Lapor Penumpukan / Jadwal Penjemputan
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
               Nomor tiket otomatis diterbitkan setelah laporan dikirim.
@@ -459,7 +505,7 @@
                     type="tel"
                     id="pelaporHp"
                     required
-                    placeholder="0812xxxxxxx"
+                    placeholder="081324885230"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
                   />
                 </div>
@@ -480,6 +526,20 @@
                 <div>
                   <label
                     class="block text-xs font-bold text-slate-700 mb-1"
+                    for="jenisLayanan"
+                    >Jenis Layanan *</label
+                  >
+                  <select
+                    id="jenisLayanan"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  >
+                    <option value="Angkut Terjadwal">Angkut Terjadwal</option>
+                    <option value="Sampah Liar">Sampah Liar</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    class="block text-xs font-bold text-slate-700 mb-1"
                     for="kategoriLaporan"
                     >Kategori Sampah *</label
                   >
@@ -492,20 +552,180 @@
                     </option>
                   </select>
                 </div>
-                <div>
-                  <label
-                    class="block text-xs font-bold text-slate-700 mb-1"
-                    for="jenisLayanan"
-                    >Jenis Layanan *</label
+              </div>
+
+              <!-- JADWAL & PERKIRAAN BERAT PENJEMPUTAN (ANGKUT TERJADWAL) -->
+              <div
+                id="boxJadwalPenjemputan"
+                class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3"
+              >
+                <div class="flex items-center justify-between">
+                  <span
+                    class="text-xs font-extrabold text-brandGreen flex items-center gap-1.5"
                   >
-                  <select
-                    id="jenisLayanan"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    Jadwal &amp; Estimasi Berat Jemput
+                  </span>
+                  <span
+                    class="text-[10px] font-bold text-brandGreen bg-white px-2 py-0.5 rounded-full border border-emerald-200"
+                    >Terjadwal</span
                   >
-                    <option value="Angkut Terjadwal">Angkut Terjadwal</option>
-                    <option value="Laporan Tumpukan">Laporan Tumpukan</option>
-                  </select>
                 </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label
+                      class="block text-[11px] font-bold text-slate-700 mb-1"
+                      for="jadwalTanggal"
+                      >Tanggal Jemput *</label
+                    >
+                    <input
+                      type="date"
+                      id="jadwalTanggal"
+                      required
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:ring-2 focus:ring-brandGreen outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="block text-[11px] font-bold text-slate-700 mb-1"
+                      for="jadwalSesi"
+                      >Sesi Waktu *</label
+                    >
+                    <select
+                      id="jadwalSesi"
+                      class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:ring-2 focus:ring-brandGreen outline-none"
+                    >
+                      <option value="Pagi (07:00 - 10:00 WIB)">
+                        Pagi (07:00 - 10:00)
+                      </option>
+                      <option value="Siang (10:00 - 14:00 WIB)">
+                        Siang (10:00 - 14:00)
+                      </option>
+                      <option value="Sore (14:00 - 17:00 WIB)">
+                        Sore (14:00 - 17:00)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- INPUT PERKIRAAN BERAT SAMPAH -->
+                <div class="space-y-1.5 pt-1 border-t border-emerald-200/80">
+                  <div class="flex items-center justify-between">
+                    <label
+                      class="text-[11px] font-bold text-slate-700"
+                      for="estimasiBeratJemput"
+                      >Kira-kira Berapa Kg / Satuan? *</label
+                    >
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        data-preset-kg="1"
+                        class="preset-kg-btn px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[10px] font-bold text-brandGreen hover:bg-emerald-100"
+                      >
+                        1
+                      </button>
+                      <button
+                        type="button"
+                        data-preset-kg="3"
+                        class="preset-kg-btn px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[10px] font-bold text-brandGreen hover:bg-emerald-100"
+                      >
+                        3
+                      </button>
+                      <button
+                        type="button"
+                        data-preset-kg="5"
+                        class="preset-kg-btn px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[10px] font-bold text-brandGreen hover:bg-emerald-100"
+                      >
+                        5
+                      </button>
+                      <button
+                        type="button"
+                        data-preset-kg="10"
+                        class="preset-kg-btn px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[10px] font-bold text-brandGreen hover:bg-emerald-100"
+                      >
+                        10
+                      </button>
+                    </div>
+                  </div>
+                  <div class="relative">
+                    <input
+                      type="number"
+                      id="estimasiBeratJemput"
+                      min="0.5"
+                      max="500"
+                      step="0.5"
+                      value="3"
+                      required
+                      class="w-full pl-3.5 pr-16 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold text-brandCharcoal focus:ring-2 focus:ring-brandGreen outline-none"
+                    />
+                    <span
+                      id="labelSatuanJemput"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-brandGreen"
+                      >kg</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- RINGKASAN ESTIMASI NILAI TUKAR / BIAYA LAYANAN -->
+              <div
+                id="infoHargaLayanan"
+                class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/90 space-y-1 text-xs"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 font-semibold"
+                    >Tarif Satuan:</span
+                  >
+                  <span
+                    id="badgeTarifKategori"
+                    class="font-bold text-brandCharcoal"
+                    >-</span
+                  >
+                </div>
+                <div
+                  class="flex items-center justify-between pt-1 border-t border-amber-200/70"
+                >
+                  <div>
+                    <p
+                      id="judulEstimasiTransaksi"
+                      class="font-extrabold text-brandCharcoal"
+                    >
+                      Estimasi Nilai Tukar / Biaya
+                    </p>
+                    <p
+                      id="ketEstimasiTransaksi"
+                      class="text-[10px] text-slate-500"
+                    >
+                      Menyesuaikan kategori yang dipilih
+                    </p>
+                  </div>
+                  <span
+                    id="badgeEstimasiBayarTempat"
+                    class="text-sm font-extrabold text-brandOrangeDark"
+                    >Rp 0</span
+                  >
+                </div>
+              </div>
+
+              <!-- INFO KHUSUS SAMPAH LIAR (HARGA = 0) -->
+              <div
+                id="infoSampahLiar"
+                class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed space-y-1"
+              >
+                <div class="flex items-center justify-between">
+                  <strong>Layanan Sampah Liar</strong>
+                  <span
+                    class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 font-extrabold text-[10px]"
+                    >Harga: Rp 0 (Gratis)</span
+                  >
+                </div>
+                <p>
+                  Kategori otomatis diarahkan ke
+                  <strong>Sampah Liar / Campuran (Rp 0)</strong> dan langsung
+                  dijadwalkan untuk pembersihan titik lokasi oleh petugas
+                  kebersihan.
+                </p>
               </div>
 
               <div>
@@ -532,7 +752,7 @@
                 <input
                   type="text"
                   id="catatanLaporan"
-                  placeholder="Contoh: 2 karung botol plastik di depan pagar"
+                  placeholder="Contoh: Tumpukan di pinggir jalan / 2 karung botol plastik"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
                 />
               </div>
@@ -632,9 +852,9 @@
             </h2>
             <p class="text-xs text-slate-600 leading-relaxed">
               SampahKu adalah platform pengelolaan dan monitoring sampah mandiri
-              untuk memudahkan warga melaporkan penumpukan sampah, menjadwalkan
-              pengangkutan, dan memantau tindak lanjut petugas kebersihan secara
-              transparan.
+              untuk memudahkan warga melaporkan penumpukan sampah, menyetor
+              sampah bernilai tukar, menjadwalkan pengangkutan, dan memantau
+              tindak lanjut petugas kebersihan secara transparan.
             </p>
             <div
               class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs"
@@ -658,25 +878,67 @@
             class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2.5"
           >
             <h3 class="text-sm font-extrabold text-brandCharcoal">
-              Pertanyaan Umum (FAQ)
+              Pertanyaan Umum (FAQ) Warga
             </h3>
+
             <details class="p-3 rounded-xl bg-slate-50 text-xs">
               <summary class="font-bold text-brandCharcoal cursor-pointer">
-                Apakah pelaporan sampah dikenakan biaya?
+                Apakah melapor sampah dikenakan biaya?
               </summary>
               <p class="text-slate-600 mt-1.5 leading-relaxed">
-                Pelaporan tumpukan sampah dan penjemputan sampah terpilah
-                minimal 5 kg gratis tanpa biaya tambahan.
+                Pelaporan tumpukan <strong>Sampah Liar</strong> bernilai
+                <strong>Rp 0 (gratis)</strong>. Untuk
+                <strong>Angkut Terjadwal</strong>, kategori bertanda
+                <em>Nilai Tukar</em> memberikan uang tunai ke warga saat
+                ditimbang, sedangkan kategori bertanda <em>Biaya Angkut</em>
+                dibayarkan warga di tempat.
               </p>
             </details>
+
             <details class="p-3 rounded-xl bg-slate-50 text-xs">
               <summary class="font-bold text-brandCharcoal cursor-pointer">
-                Bagaimana cara mengecek status laporan saya?
+                Apa beda Sampah Liar dan Angkut Terjadwal?
               </summary>
               <p class="text-slate-600 mt-1.5 leading-relaxed">
-                Buka tab <strong>Riwayat</strong> untuk melihat seluruh riwayat
-                laporan akun Anda atau masukkan nomor tiket pada kolom pencarian
-                atas.
+                <strong>Sampah Liar</strong> untuk aduan tumpukan sampah di
+                titik lokasi dengan tarif <strong>Rp 0</strong>.
+                <strong>Angkut Terjadwal</strong> untuk menjadwalkan penjemputan
+                pada tanggal, sesi waktu, dan perkiraan berat pilihan Anda.
+              </p>
+            </details>
+
+            <details class="p-3 rounded-xl bg-slate-50 text-xs">
+              <summary class="font-bold text-brandCharcoal cursor-pointer">
+                Bagaimana cara mengatur jadwal penjemputan?
+              </summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">
+                Pilih layanan <strong>Angkut Terjadwal</strong> pada menu Lapor,
+                pilih kategori sampah, lalu tentukan
+                <strong>Tanggal Jemput</strong>, <strong>Sesi Waktu</strong>,
+                dan perkiraan beratnya.
+              </p>
+            </details>
+
+            <details class="p-3 rounded-xl bg-slate-50 text-xs">
+              <summary class="font-bold text-brandCharcoal cursor-pointer">
+                Bagaimana cara mengecek status tiket laporan saya?
+              </summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">
+                Gunakan kolom pencarian nomor tiket di bagian atas atau buka tab
+                <strong>Riwayat</strong> untuk memantau status
+                <strong>Pending</strong>, <strong>Diproses</strong>, dan
+                <strong>Selesai</strong>.
+              </p>
+            </details>
+
+            <details class="p-3 rounded-xl bg-slate-50 text-xs">
+              <summary class="font-bold text-brandCharcoal cursor-pointer">
+                Apakah foto bukti wajib diunggah saat melapor?
+              </summary>
+              <p class="text-slate-600 mt-1.5 leading-relaxed">
+                Ya, foto bukti (JPG, PNG, atau WEBP, maks. 5 MB) wajib
+                dilampirkan agar lokasi dan kondisi sampah mudah diverifikasi
+                petugas.
               </p>
             </details>
           </div>
@@ -685,7 +947,7 @@
 
       <!-- BOTTOM MOBILE NAVIGATION BAR -->
       <nav
-        class="fixed bottom-0 z-50 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 safe-bottom grid grid-cols-4 text-center shadow-[0_-4px_16px_rgba(0,0,0,0.05)]"
+        class="fixed bottom-0 z-50 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 pt-2 safe-bottom grid grid-cols-5 text-center shadow-[0_-4px_16px_rgba(0,0,0,0.05)]"
       >
         <button
           type="button"
@@ -693,7 +955,7 @@
           class="nav-tab-btn active flex flex-col items-center justify-center gap-1 py-1 text-brandGreen"
         >
           <i data-lucide="home" class="w-5 h-5"></i>
-          <span class="text-[11px] font-bold">Beranda</span>
+          <span class="text-[10px] font-bold">Beranda</span>
         </button>
 
         <button
@@ -702,7 +964,7 @@
           class="nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400"
         >
           <i data-lucide="plus-circle" class="w-5 h-5"></i>
-          <span class="text-[11px] font-semibold">Lapor</span>
+          <span class="text-[10px] font-semibold">Lapor</span>
         </button>
 
         <button
@@ -711,7 +973,7 @@
           class="nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400"
         >
           <i data-lucide="receipt-text" class="w-5 h-5"></i>
-          <span class="text-[11px] font-semibold">Riwayat</span>
+          <span class="text-[10px] font-semibold">Riwayat</span>
         </button>
 
         <button
@@ -720,9 +982,119 @@
           class="nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400"
         >
           <i data-lucide="compass" class="w-5 h-5"></i>
-          <span class="text-[11px] font-semibold">Panduan</span>
+          <span class="text-[10px] font-semibold">Panduan</span>
+        </button>
+
+        <button
+          type="button"
+          id="btnNavProfil"
+          class="flex flex-col items-center justify-center gap-1 py-1 text-slate-400 hover:text-brandGreen transition"
+        >
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Profil</span>
         </button>
       </nav>
+    </div>
+
+    <!-- MODAL KONFIRMASI AJUKAN MENJADI PETUGAS (1-KLIK DARI DATA AKUN) -->
+    <div
+      id="daftarPetugasModal"
+      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        class="bg-white rounded-t-3xl sm:rounded-3xl p-5 max-w-[440px] w-full shadow-2xl space-y-3.5"
+      >
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden"></div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span
+              class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-brandOrangeDark text-[9px] font-extrabold uppercase"
+              >Pengajuan Peran Petugas</span
+            >
+            <h3 class="text-base font-extrabold text-brandCharcoal mt-0.5">
+              Ajukan Menjadi Petugas
+            </h3>
+          </div>
+          <button
+            type="button"
+            id="btnClosePetugasModal"
+            aria-label="Tutup modal pengajuan petugas"
+            class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Data akun Anda akan dikirim ke <strong>Admin SampahKu</strong> untuk
+          ditinjau. Setelah disetujui, peran akun Anda akan diubah menjadi
+          <strong>Akun Petugas</strong>.
+        </p>
+
+        <!-- Ringkasan Data Akun Otomatis -->
+        <div
+          class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs"
+        >
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500">Nama Akun</span>
+            <span
+              id="reqPetugasNama"
+              class="font-bold text-brandCharcoal text-right truncate"
+              >-</span
+            >
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500">No. HP / WA</span>
+            <span
+              id="reqPetugasHp"
+              class="font-bold text-brandCharcoal text-right"
+              >-</span
+            >
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500">Email</span>
+            <span
+              id="reqPetugasEmail"
+              class="font-bold text-brandCharcoal text-right truncate"
+              >-</span
+            >
+          </div>
+        </div>
+
+        <div>
+          <label
+            for="petugasWilayah"
+            class="block text-xs font-bold text-slate-700 mb-1"
+            >Wilayah Tugas yang Diajukan</label
+          >
+          <select
+            id="petugasWilayah"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+          >
+            <option value="Wilayah Sekitar">Wilayah Sekitar</option>
+          </select>
+        </div>
+
+        <div id="petugasAlert" class="hidden" role="alert"></div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            id="btnBatalPetugas"
+            class="py-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="btnSubmitPetugas"
+            class="py-2.5 rounded-full bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-extrabold shadow-sm transition disabled:opacity-60"
+          >
+            Ajukan Sekarang
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- BOTTOM SHEET PROFIL WARGA -->
@@ -830,12 +1202,215 @@
     </div>
 
     <script type="module">
-      import { initDashboardWarga } from "../js/warga.js";
+      import {
+        initDashboardWarga,
+        sinkronkanKategoriDenganLayanan,
+      } from "../js/warga.js";
       import { getCurrentUserAndProfile } from "../js/auth.js";
+      import { supabase } from "../js/config.js";
 
       lucide.createIcons();
       await initDashboardWarga();
 
+      const jadwalTanggalEl = document.getElementById("jadwalTanggal");
+      if (jadwalTanggalEl) {
+        const today = new Date().toISOString().split("T")[0];
+        jadwalTanggalEl.min = today;
+        if (!jadwalTanggalEl.value) jadwalTanggalEl.value = today;
+      }
+
+      const jenisLayananEl = document.getElementById("jenisLayanan");
+      const beratInputEl = document.getElementById("estimasiBeratJemput");
+
+      document.querySelectorAll(".preset-kg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!beratInputEl) return;
+          beratInputEl.value = btn.dataset.presetKg || "3";
+          sinkronkanKategoriDenganLayanan();
+        });
+      });
+
+      // SLIDESHOW BERWARNA UNTUK PANDUAN & TARIF PEMILAHAN
+      const SLIDE_THEMES = [
+        {
+          bg: "from-emerald-600 via-brandGreen to-teal-700",
+          badgeBg: "bg-white/20 text-white",
+          priceBg: "bg-amber-300 text-brandCharcoal",
+          icon: "recycle",
+        },
+        {
+          bg: "from-sky-600 via-blue-600 to-indigo-700",
+          badgeBg: "bg-white/20 text-white",
+          priceBg: "bg-white text-sky-900",
+          icon: "droplets",
+        },
+        {
+          bg: "from-amber-500 via-orange-500 to-rose-600",
+          badgeBg: "bg-white/20 text-white",
+          priceBg: "bg-white text-orange-900",
+          icon: "package",
+        },
+        {
+          bg: "from-violet-600 via-purple-600 to-fuchsia-700",
+          badgeBg: "bg-white/20 text-white",
+          priceBg: "bg-amber-300 text-purple-950",
+          icon: "layers",
+        },
+        {
+          bg: "from-rose-600 via-red-600 to-orange-700",
+          badgeBg: "bg-white/20 text-white",
+          priceBg: "bg-white text-rose-900",
+          icon: "alert-triangle",
+        },
+      ];
+
+      let currentSlideIdx = 0;
+      let autoSlideTimer = null;
+
+      function updateSlideDots() {
+        const track = document.getElementById("edukasiCardsContainer");
+        const dotsWrap = document.getElementById("edukasiSlideDots");
+        if (!track || !dotsWrap) return;
+
+        const cards = Array.from(track.children);
+        dotsWrap.innerHTML = cards
+          .map(
+            (_, i) => `
+            <button
+              type="button"
+              data-slide-dot="${i}"
+              aria-label="Slide ${i + 1}"
+              class="h-1.5 rounded-full transition-all duration-300 ${
+                i === currentSlideIdx
+                  ? "w-6 bg-brandGreen"
+                  : "w-1.5 bg-slate-300 hover:bg-slate-400"
+              }"
+            ></button>`,
+          )
+          .join("");
+
+        dotsWrap.querySelectorAll("[data-slide-dot]").forEach((dot) => {
+          dot.addEventListener("click", () => {
+            goToSlide(Number(dot.dataset.slideDot || 0));
+          });
+        });
+      }
+
+      function goToSlide(idx) {
+        const track = document.getElementById("edukasiCardsContainer");
+        if (!track) return;
+        const cards = Array.from(track.children);
+        if (cards.length === 0) return;
+
+        currentSlideIdx = (idx + cards.length) % cards.length;
+        const targetCard = cards[currentSlideIdx];
+        track.scrollTo({
+          left: targetCard.offsetLeft - track.offsetLeft,
+          behavior: "smooth",
+        });
+        updateSlideDots();
+      }
+
+      function startAutoSlide() {
+        stopAutoSlide();
+        autoSlideTimer = setInterval(() => {
+          goToSlide(currentSlideIdx + 1);
+        }, 3800);
+      }
+
+      function stopAutoSlide() {
+        if (autoSlideTimer) {
+          clearInterval(autoSlideTimer);
+          autoSlideTimer = null;
+        }
+      }
+
+      function hiasPanduanSlideshow() {
+        const track = document.getElementById("edukasiCardsContainer");
+        if (!track) return;
+
+        const cards = Array.from(track.children);
+        if (cards.length === 0) return;
+
+        cards.forEach((card, idx) => {
+          const isSampahLiar = /sampah\s*liar|gratis/i.test(
+            card.textContent || "",
+          );
+          const theme = isSampahLiar
+            ? SLIDE_THEMES[4]
+            : SLIDE_THEMES[idx % SLIDE_THEMES.length];
+
+          const spans = card.querySelectorAll("span");
+          const paragraphs = card.querySelectorAll("p");
+          const jenisText = spans[0]?.textContent?.trim() || "Kategori";
+          const tarifText = isSampahLiar
+            ? "Rp 0 (Gratis)"
+            : spans[1]?.textContent?.trim() || "Rp 0";
+          const judulText =
+            paragraphs[0]?.textContent?.trim() || `Kategori ${idx + 1}`;
+          const deskripsiText =
+            paragraphs[1]?.textContent?.trim() ||
+            "Pisahkan sampah sesuai jenisnya agar mudah diangkut petugas.";
+
+          card.className = `min-w-[265px] max-w-[265px] snap-start bg-gradient-to-br ${theme.bg} text-white p-4 rounded-3xl shadow-md relative overflow-hidden flex flex-col justify-between gap-2.5 transition-transform duration-300`;
+
+          card.innerHTML = `
+            <div class="w-20 h-20 rounded-full bg-white/10 absolute -right-5 -top-5 pointer-events-none"></div>
+            <div class="w-14 h-14 rounded-full bg-black/10 absolute -left-4 -bottom-4 pointer-events-none"></div>
+
+            <div class="flex items-center justify-between gap-2 relative z-10">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${theme.badgeBg} text-[10px] font-bold backdrop-blur-sm">
+                <i data-lucide="${theme.icon}" class="w-3 h-3"></i>
+                ${jenisText}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full ${theme.priceBg} text-[10px] font-extrabold shadow-sm">
+                ${tarifText}
+              </span>
+            </div>
+
+            <div class="relative z-10 space-y-1">
+              <p class="text-sm font-extrabold leading-snug tracking-tight">${judulText}</p>
+              <p class="text-[11px] text-white/90 leading-relaxed line-clamp-2">${deskripsiText}</p>
+            </div>
+          `;
+        });
+
+        lucide.createIcons();
+        updateSlideDots();
+        startAutoSlide();
+      }
+
+      const trackEl = document.getElementById("edukasiCardsContainer");
+      trackEl?.addEventListener("mouseenter", stopAutoSlide);
+      trackEl?.addEventListener("mouseleave", startAutoSlide);
+      trackEl?.addEventListener("touchstart", stopAutoSlide, { passive: true });
+      trackEl?.addEventListener("touchend", startAutoSlide, { passive: true });
+      trackEl?.addEventListener("scroll", () => {
+        const cards = Array.from(trackEl.children);
+        if (cards.length === 0) return;
+        const cardWidth = cards[0].offsetWidth + 12;
+        const approxIdx = Math.round(trackEl.scrollLeft / cardWidth);
+        if (approxIdx !== currentSlideIdx && approxIdx < cards.length) {
+          currentSlideIdx = approxIdx;
+          updateSlideDots();
+        }
+      });
+
+      document
+        .getElementById("btnSlidePrev")
+        ?.addEventListener("click", () => goToSlide(currentSlideIdx - 1));
+      document
+        .getElementById("btnSlideNext")
+        ?.addEventListener("click", () => goToSlide(currentSlideIdx + 1));
+
+      hiasPanduanSlideshow();
+      setTimeout(() => {
+        hiasPanduanSlideshow();
+        sinkronkanKategoriDenganLayanan();
+      }, 600);
+      sinkronkanKategoriDenganLayanan();
+
+      // Modal Profil Warga
       const profilModal = document.getElementById("profilWargaModal");
       const openProfil = async () => {
         const info = await getCurrentUserAndProfile();
@@ -857,7 +1432,7 @@
         .getElementById("btnOpenProfilModal")
         ?.addEventListener("click", openProfil);
       document
-        .getElementById("btnQuickProfil")
+        .getElementById("btnNavProfil")
         ?.addEventListener("click", openProfil);
       document
         .getElementById("btnCloseProfilModal")
@@ -872,12 +1447,184 @@
         }
       });
 
+      // Modal Ajukan Menjadi Petugas (1-Klik Konfirmasi)
+      const petugasModal = document.getElementById("daftarPetugasModal");
+      const petugasAlert = document.getElementById("petugasAlert");
+      const btnSubmitPetugas = document.getElementById("btnSubmitPetugas");
+      let currentAccountInfo = null;
+
+      function showPetugasAlert(message, type = "info") {
+        if (!petugasAlert) return;
+        petugasAlert.textContent = message;
+        petugasAlert.className =
+          "p-3 rounded-2xl text-xs font-semibold leading-relaxed " +
+          (type === "success"
+            ? "bg-emerald-50 text-brandGreenDark border border-emerald-200"
+            : type === "error"
+              ? "bg-rose-50 text-rose-700 border border-rose-200"
+              : "bg-amber-50 text-amber-900 border border-amber-200");
+      }
+
+      async function cekStatusPengajuanPetugas(userId) {
+        if (!userId) return null;
+        for (const tableName of ["pengajuan_petugas", "pendaftaran_petugas"]) {
+          const { data, error } = await supabase
+            .from(tableName)
+            .select("id, status")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(1);
+
+          if (!error && data && data.length > 0) {
+            return data[0];
+          }
+        }
+        return null;
+      }
+
+      async function openPetugasModal() {
+        if (petugasAlert) {
+          petugasAlert.className = "hidden";
+          petugasAlert.textContent = "";
+        }
+        if (btnSubmitPetugas) {
+          btnSubmitPetugas.disabled = false;
+          btnSubmitPetugas.textContent = "Ajukan Sekarang";
+        }
+
+        const wilayahSelectMain = document.getElementById("wilayahSelect");
+        const petugasWilayahSelect = document.getElementById("petugasWilayah");
+        if (wilayahSelectMain && petugasWilayahSelect) {
+          const options = Array.from(wilayahSelectMain.options)
+            .map((opt) => opt.textContent?.trim())
+            .filter(Boolean);
+          if (options.length > 0) {
+            petugasWilayahSelect.innerHTML = options
+              .map((w) => `<option value="${w}">${w}</option>`)
+              .join("");
+          }
+        }
+
+        currentAccountInfo = await getCurrentUserAndProfile();
+        document.getElementById("reqPetugasNama").textContent =
+          currentAccountInfo?.profil?.nama_lengkap || "Warga SampahKu";
+        document.getElementById("reqPetugasHp").textContent =
+          currentAccountInfo?.profil?.no_hp || "-";
+        document.getElementById("reqPetugasEmail").textContent =
+          currentAccountInfo?.user?.email || "-";
+
+        petugasModal?.classList.remove("hidden");
+        petugasModal?.classList.add("flex");
+        lucide.createIcons();
+
+        const existingReq = await cekStatusPengajuanPetugas(
+          currentAccountInfo?.user?.id,
+        );
+        if (existingReq) {
+          const status = existingReq.status || "Pending";
+          showPetugasAlert(
+            `Pengajuan Anda sudah tercatat (Status: ${status}). Silakan tunggu persetujuan Admin SampahKu.`,
+            "info",
+          );
+          if (btnSubmitPetugas) {
+            btnSubmitPetugas.disabled = true;
+            btnSubmitPetugas.textContent = "Sudah Diajukan";
+          }
+        }
+      }
+
+      function closePetugasModal() {
+        petugasModal?.classList.add("hidden");
+        petugasModal?.classList.remove("flex");
+      }
+
+      document.querySelectorAll("[data-open-petugas-modal]").forEach((el) => {
+        el.addEventListener("click", openPetugasModal);
+      });
+      document
+        .getElementById("btnClosePetugasModal")
+        ?.addEventListener("click", closePetugasModal);
+      document
+        .getElementById("btnBatalPetugas")
+        ?.addEventListener("click", closePetugasModal);
+      petugasModal?.addEventListener("click", (e) => {
+        if (e.target === petugasModal) closePetugasModal();
+      });
+
+      btnSubmitPetugas?.addEventListener("click", async () => {
+        const userId = currentAccountInfo?.user?.id;
+        if (!userId) {
+          showPetugasAlert(
+            "Sesi login tidak ditemukan. Silakan masuk ulang terlebih dahulu.",
+            "error",
+          );
+          return;
+        }
+
+        const nama =
+          currentAccountInfo?.profil?.nama_lengkap || "Warga SampahKu";
+        const noHp = currentAccountInfo?.profil?.no_hp || "-";
+        const email = currentAccountInfo?.user?.email || null;
+        const wilayah =
+          document.getElementById("petugasWilayah")?.value.trim() ||
+          "Wilayah Sekitar";
+
+        btnSubmitPetugas.disabled = true;
+        btnSubmitPetugas.textContent = "Mengajukan...";
+
+        try {
+          const payload = {
+            user_id: userId,
+            nama_lengkap: nama,
+            no_hp: noHp,
+            email: email,
+            wilayah_tugas: wilayah,
+            status: "Pending",
+          };
+
+          let saved = false;
+          let lastError = null;
+
+          for (const tableName of [
+            "pengajuan_petugas",
+            "pendaftaran_petugas",
+          ]) {
+            const { error } = await supabase.from(tableName).insert(payload);
+            if (!error) {
+              saved = true;
+              break;
+            }
+            lastError = error;
+          }
+
+          if (!saved) {
+            throw new Error(
+              lastError?.message ||
+                "Gagal mengirim pengajuan ke tabel pengajuan_petugas.",
+            );
+          }
+
+          showPetugasAlert(
+            "Pengajuan berhasil dikirim! Admin akan meninjau dan mengubah peran akun Anda menjadi Akun Petugas.",
+            "success",
+          );
+          btnSubmitPetugas.textContent = "Sudah Diajukan";
+        } catch (err) {
+          showPetugasAlert(
+            err?.message || "Terjadi kesalahan saat mengirim pengajuan.",
+            "error",
+          );
+          btnSubmitPetugas.disabled = false;
+          btnSubmitPetugas.textContent = "Ajukan Sekarang";
+        }
+      });
+
       document.querySelectorAll(".quick-service-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const jenis = btn.dataset.presetLayanan;
-          const selectEl = document.getElementById("jenisLayanan");
-          if (selectEl && jenis) {
-            selectEl.value = jenis;
+          if (jenisLayananEl && jenis) {
+            jenisLayananEl.value = jenis;
+            sinkronkanKategoriDenganLayanan();
           }
         });
       });

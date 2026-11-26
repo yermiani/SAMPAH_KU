@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SampahKu — Dashboard Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brandGreen: "#1b5e4b",
+              brandGreenMid: "#28b381",
+              brandGreenDark: "#124234",
+              brandOrange: "#f9a03b",
+              brandOrangeDark: "#e08620",
+              brandCharcoal: "#1d2925",
+              brandLightBg: "#f4f9f6",
+            },
+            fontFamily: {
+              sans: ["Plus Jakarta Sans", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      *::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+        body {
+          background: #ffffff !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans bg-[#f2f6f4] text-brandCharcoal antialiased">
+    <div class="min-h-screen flex">
+      <!-- SIDEBAR DESKTOP -->
+      <aside
+        class="no-print w-64 bg-brandGreenDark text-white flex flex-col justify-between shrink-0 sticky top-0 h-screen shadow-xl"
+      >
+        <div>
+          <!-- Brand Header -->
+          <div
+            class="px-6 py-5 border-b border-white/10 flex items-center gap-3"
+          >
+            <div
+              class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-brandOrange"
+            >
+              <i data-lucide="recycle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-base font-extrabold tracking-tight leading-none">
+                Sampah<span class="text-brandOrange">Ku</span>
+              </p>
+              <p class="text-[11px] text-emerald-200/80 mt-1">
+                Panel Administrator
+              </p>
+            </div>
+          </div>
+
+          <!-- Navigasi Menu -->
+          <nav class="p-4 space-y-1.5">
+            <button
+              type="button"
+              data-admin-tab="ringkasan"
+              class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-extrabold bg-brandGreen text-white shadow-sm transition"
+            >
+              <i
+                data-lucide="layout-dashboard"
+                class="w-4 h-4 text-brandOrange"
+              ></i>
+              <span>Ringkasan &amp; Monitoring</span>
+            </button>
+
+            <button
+              type="button"
+              data-admin-tab="laporan"
+              class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold text-emerald-100/85 hover:bg-white/10 transition"
+            >
+              <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+              <span>Manajemen Laporan</span>
+            </button>
+
+            <button
+              type="button"
+              data-admin-tab="kategori"
+              class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold text-emerald-100/85 hover:bg-white/10 transition"
+            >
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Master Kategori Sampah</span>
+            </button>
+
+            <button
+              type="button"
+              data-admin-tab="wilayah"
+              class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold text-emerald-100/85 hover:bg-white/10 transition"
+            >
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>Master Wilayah</span>
+            </button>
+
+            <button
+              type="button"
+              data-admin-tab="pengguna"
+              class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold text-emerald-100/85 hover:bg-white/10 transition"
+            >
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Master User &amp; Petugas</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Footer Akun Admin -->
+        <div class="p-4 border-t border-white/10 space-y-3">
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-[10px] text-emerald-200">Masuk sebagai Admin</p>
+            <p
+              id="adminHeaderName"
+              class="text-xs font-extrabold text-white truncate mt-0.5"
+            >
+              Administrator
+            </p>
+          </div>
+          <button
+            type="button"
+            id="btnLogoutAdmin"
+            class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition"
+          >
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Keluar Akun</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN AREA -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- TOP HEADER BAR -->
+        <header
+          class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-8 py-4 flex items-center justify-between gap-4"
+        >
+          <div>
+            <h1
+              id="pageHeaderTitle"
+              class="text-lg font-extrabold text-brandCharcoal tracking-tight"
+            >
+              Ringkasan &amp; Monitoring Kebersihan
+            </h1>
+            <p class="text-xs text-slate-500">
+              Pantau tiket aduan warga, tugaskan petugas kebersihan, dan kelola
+              data master.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              id="btnRefreshAdmin"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition"
+            >
+              <i
+                data-lucide="refresh-cw"
+                class="w-3.5 h-3.5 text-brandGreen"
+              ></i>
+              <span>Muat Ulang</span>
+            </button>
+
+            <button
+              type="button"
+              id="btnExportCsv"
+              class="px-3.5 py-2 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
+            >
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              <span>Export Excel (CSV)</span>
+            </button>
+
+            <button
+              type="button"
+              id="btnPrintPdf"
+              class="px-3.5 py-2 rounded-xl bg-brandOrange hover:bg-brandOrangeDark text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
+            >
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>Cetak / PDF</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- GLOBAL ALERT -->
+        <div class="px-8 pt-4">
+          <div id="admin-alert" class="hidden" role="alert"></div>
+        </div>
+
+        <!-- CONTENT SECTIONS -->
+        <main class="flex-1 px-8 py-6 space-y-6">
+          <!-- TAB 1: RINGKASAN STATISTIK & MONITORING WILAYAH -->
+          <section id="admin-tab-ringkasan" class="admin-tab-view space-y-6">
+            <!-- 4 KPI CARDS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div
+                class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-xs font-bold text-slate-500">Total Laporan</p>
+                  <p
+                    id="kpiTotal"
+                    class="text-2xl font-extrabold text-brandCharcoal mt-1"
+                  >
+                    0
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-1">
+                    Seluruh tiket masuk
+                  </p>
+                </div>
+                <div
+                  class="w-12 h-12 rounded-2xl bg-emerald-50 text-brandGreen flex items-center justify-center"
+                >
+                  <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+              </div>
+
+              <div
+                class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-xs font-bold text-slate-500">
+                    Menunggu (Pending)
+                  </p>
+                  <p
+                    id="kpiPending"
+                    class="text-2xl font-extrabold text-slate-700 mt-1"
+                  >
+                    0
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-1">
+                    Perlu verifikasi / tugas
+                  </p>
+                </div>
+                <div
+                  class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center"
+                >
+                  <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+              </div>
+
+              <div
+                class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-xs font-bold text-slate-500">
+                    Sedang Diproses
+                  </p>
+                  <p
+                    id="kpiDiproses"
+                    class="text-2xl font-extrabold text-brandOrangeDark mt-1"
+                  >
+                    0
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-1">
+                    Ditangani petugas lapangan
+                  </p>
+                </div>
+                <div
+                  class="w-12 h-12 rounded-2xl bg-amber-50 text-brandOrangeDark flex items-center justify-center"
+                >
+                  <i data-lucide="truck" class="w-6 h-6"></i>
+                </div>
+              </div>
+
+              <div
+                class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-xs font-bold text-slate-500">
+                    Tuntas (Selesai)
+                  </p>
+                  <p
+                    id="kpiSelesai"
+                    class="text-2xl font-extrabold text-brandGreenMid mt-1"
+                  >
+                    0
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-1">
+                    Sudah diangkut &amp; bersih
+                  </p>
+                </div>
+                <div
+                  class="w-12 h-12 rounded-2xl bg-emerald-100 text-brandGreen flex items-center justify-center"
+                >
+                  <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- REKAP PER WILAYAH & LAPORAN TERBARU -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <!-- Rekap Wilayah -->
+              <div
+                class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+              >
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-extrabold text-brandCharcoal">
+                    Monitoring Per Wilayah
+                  </h2>
+                  <span class="text-[11px] font-bold text-brandGreen"
+                    >Real-time</span
+                  >
+                </div>
+                <div id="rekapWilayahList" class="space-y-3"></div>
+              </div>
+
+              <!-- 5 Laporan Terbaru -->
+              <div
+                class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+              >
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-extrabold text-brandCharcoal">
+                    Laporan Warga Terbaru
+                  </h2>
+                  <button
+                    type="button"
+                    data-go-admin-tab="laporan"
+                    class="text-xs font-bold text-brandGreen hover:underline"
+                  >
+                    Lihat Semua &rarr;
+                  </button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr
+                        class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-500"
+                      >
+                        <th class="py-2.5 pr-3">Tiket</th>
+                        <th class="py-2.5 px-3">Pelapor &amp; Wilayah</th>
+                        <th class="py-2.5 px-3">Layanan &amp; Kategori</th>
+                        <th class="py-2.5 px-3">Petugas</th>
+                        <th class="py-2.5 px-3">Status</th>
+                        <th class="py-2.5 pl-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody
+                      id="tbodyLaporanTerbaru"
+                      class="divide-y divide-slate-100 text-xs"
+                    ></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2: MANAJEMEN LAPORAN LENGKAP -->
+          <section
+            id="admin-tab-laporan"
+            class="admin-tab-view hidden space-y-4"
+          >
+            <div
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+            >
+              <!-- Filter Bar -->
+              <div
+                class="no-print grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
+              >
+                <div class="md:col-span-2">
+                  <label
+                    for="filterSearchLaporan"
+                    class="block text-[11px] font-bold text-slate-600 mb-1"
+                    >Cari Tiket / Pelapor / Petugas / Lokasi</label
+                  >
+                  <input
+                    type="text"
+                    id="filterSearchLaporan"
+                    placeholder="Ketik SMK-2026-..., nama warga, petugas, atau alamat..."
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    for="filterStatusLaporan"
+                    class="block text-[11px] font-bold text-slate-600 mb-1"
+                    >Filter Status</label
+                  >
+                  <select
+                    id="filterStatusLaporan"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  >
+                    <option value="">Semua Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Diproses">Diproses</option>
+                    <option value="Selesai">Selesai</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filterWilayahLaporan"
+                    class="block text-[11px] font-bold text-slate-600 mb-1"
+                    >Filter Wilayah</label
+                  >
+                  <select
+                    id="filterWilayahLaporan"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  >
+                    <option value="">Semua Wilayah</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filterLayananLaporan"
+                    class="block text-[11px] font-bold text-slate-600 mb-1"
+                    >Filter Layanan</label
+                  >
+                  <select
+                    id="filterLayananLaporan"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  >
+                    <option value="">Semua Layanan</option>
+                    <option value="Angkut Terjadwal">Angkut Terjadwal</option>
+                    <option value="Sampah Liar">Sampah Liar</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Tabel Manajemen Laporan -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="bg-slate-50 border-y border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"
+                    >
+                      <th class="py-3 px-3">No. Tiket</th>
+                      <th class="py-3 px-3">Tanggal</th>
+                      <th class="py-3 px-3">Pelapor</th>
+                      <th class="py-3 px-3">Wilayah &amp; Lokasi</th>
+                      <th class="py-3 px-3">Layanan &amp; Kategori</th>
+                      <th class="py-3 px-3">Nama Petugas</th>
+                      <th class="py-3 px-3">Status</th>
+                      <th class="py-3 px-3 text-right no-print">Kelola</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tbodyManajemenLaporan"
+                    class="divide-y divide-slate-100 text-xs"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: MASTER KATEGORI SAMPAH -->
+          <section
+            id="admin-tab-kategori"
+            class="admin-tab-view hidden grid grid-cols-1 lg:grid-cols-3 gap-6"
+          >
+            <!-- Form Tambah/Edit Kategori -->
+            <div
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 h-fit"
+            >
+              <h2
+                id="formKategoriTitle"
+                class="text-sm font-extrabold text-brandCharcoal mb-1"
+              >
+                Tambah Kategori Sampah
+              </h2>
+              <p class="text-xs text-slate-500 mb-4">
+                Atur tarif estimasi dan panduan pemilahan untuk warga.
+              </p>
+
+              <form id="formKategoriSampah" class="space-y-3">
+                <input type="hidden" id="katId" />
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1"
+                    >Nama Kategori *</label
+                  >
+                  <input
+                    type="text"
+                    id="katNama"
+                    required
+                    placeholder="Contoh: Plastik PET/Botol atau Sampah Liar"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1"
+                      >Jenis Limbah *</label
+                    >
+                    <input
+                      type="text"
+                      id="katJenisLimbah"
+                      required
+                      placeholder="Anorganik / Organik / Liar"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1"
+                      >Satuan *</label
+                    >
+                    <select
+                      id="katSatuan"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                    >
+                      <option value="kg">kg</option>
+                      <option value="liter">liter</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1"
+                    >Estimasi Tarif per Satuan (Rp) *</label
+                  >
+                  <input
+                    type="number"
+                    id="katTarif"
+                    min="0"
+                    step="100"
+                    value="0"
+                    required
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1"
+                    >Panduan Pemilahan</label
+                  >
+                  <textarea
+                    id="katPanduan"
+                    rows="3"
+                    placeholder="Petunjuk singkat untuk warga..."
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  ></textarea>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                  <button
+                    type="submit"
+                    class="flex-1 py-2.5 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-extrabold transition"
+                  >
+                    Simpan Kategori
+                  </button>
+                  <button
+                    type="button"
+                    id="btnResetKategori"
+                    class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tabel Kategori -->
+            <div
+              class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5"
+            >
+              <h2 class="text-sm font-extrabold text-brandCharcoal mb-4">
+                Daftar Kategori Sampah Aktif &amp; Nonaktif
+              </h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="bg-slate-50 border-y border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"
+                    >
+                      <th class="py-2.5 px-3">Kategori</th>
+                      <th class="py-2.5 px-3">Jenis</th>
+                      <th class="py-2.5 px-3">Tarif</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <th class="py-2.5 px-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tbodyMasterKategori"
+                    class="divide-y divide-slate-100 text-xs"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: MASTER WILAYAH -->
+          <section
+            id="admin-tab-wilayah"
+            class="admin-tab-view hidden grid grid-cols-1 lg:grid-cols-3 gap-6"
+          >
+            <div
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 h-fit"
+            >
+              <h2
+                id="formWilayahTitle"
+                class="text-sm font-extrabold text-brandCharcoal mb-1"
+              >
+                Tambah Wilayah Layanan
+              </h2>
+              <p class="text-xs text-slate-500 mb-4">
+                Wilayah aktif akan muncul pada pilihan form pelaporan warga dan
+                penugasan petugas.
+              </p>
+
+              <form id="formWilayah" class="space-y-3">
+                <input type="hidden" id="wilId" />
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1"
+                    >Nama Wilayah / Kelurahan / RW *</label
+                  >
+                  <input
+                    type="text"
+                    id="wilNama"
+                    required
+                    placeholder="Contoh: Kelurahan Kayuringin Jaya"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1"
+                    >Kecamatan *</label
+                  >
+                  <input
+                    type="text"
+                    id="wilKecamatan"
+                    required
+                    placeholder="Contoh: Bekasi Selatan"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-brandGreen outline-none"
+                  />
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                  <button
+                    type="submit"
+                    id="btnSubmitWilayah"
+                    class="flex-1 py-2.5 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-extrabold transition"
+                  >
+                    Simpan Wilayah
+                  </button>
+                  <button
+                    type="button"
+                    id="btnResetWilayah"
+                    class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div
+              class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5"
+            >
+              <h2 class="text-sm font-extrabold text-brandCharcoal mb-4">
+                Daftar Wilayah Terdaftar
+              </h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="bg-slate-50 border-y border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"
+                    >
+                      <th class="py-2.5 px-3">Nama Wilayah</th>
+                      <th class="py-2.5 px-3">Kecamatan</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <th class="py-2.5 px-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tbodyMasterWilayah"
+                    class="divide-y divide-slate-100 text-xs"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: MASTER USER & PETUGAS -->
+          <section
+            id="admin-tab-pengguna"
+            class="admin-tab-view hidden space-y-6"
+          >
+            <!-- BAGIAN 0: PENGAJUAN MENJADI PETUGAS KEBERSIHAN -->
+            <div
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span
+                    class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-brandOrangeDark text-[10px] font-extrabold uppercase"
+                    >Verifikasi Pendaftaran</span
+                  >
+                  <h2 class="text-sm font-extrabold text-brandCharcoal mt-1">
+                    Pengajuan Akun Petugas Kebersihan
+                  </h2>
+                  <p class="text-xs text-slate-500">
+                    Setujui pengajuan warga untuk mengubah peran akunnya menjadi
+                    Petugas Kebersihan.
+                  </p>
+                </div>
+                <span
+                  id="badgeJumlahPengajuanPetugas"
+                  class="px-3 py-1 rounded-full bg-amber-50 text-brandOrangeDark text-xs font-extrabold"
+                  >0 Pengajuan</span
+                >
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="bg-slate-50 border-y border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"
+                    >
+                      <th class="py-2.5 px-3">Nama &amp; Kontak</th>
+                      <th class="py-2.5 px-3">Wilayah Diajukan</th>
+                      <th class="py-2.5 px-3">Tanggal</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <th class="py-2.5 px-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tbodyPengajuanPetugas"
+                    class="divide-y divide-slate-100 text-xs"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- BAGIAN 1: PETUGAS KEBERSIHAN SAMPAHKU -->
+            <div
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span
+                    class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-brandOrangeDark text-[10px] font-extrabold uppercase"
+                    >Tim Lapangan</span
+                  >
+                  <h2 class="text-sm font-extrabold text-brandCharcoal mt-1">
+                    Petugas Kebersihan SampahKu
+                  </h2>
+                  <p class="text-xs text-slate-500">
+                    Atur wilayah tugas petugas kebersihan atau ubah peran akun.
+                  </p>
+                </div>
+                <span
+                  id="badgeJumlahPetugas"
+                  class="px-3 py-1 rounded-full bg-amber-50 text-brandOrangeDark text-xs font-extrabold"
+                  >0 Petugas</span
+                >
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="bg-slate-50 border-y border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"
+                    >
+                      <th class="py-2.5 px-3">Nama Petugas</th>
+                      <th class="py-2.5 px-3">No. HP / WA</th>
+                      <th class="py-2.5 px-3">Peran</th>
+                      <th class="py-2.5 px-3">Wilayah Tugas</th>
+                      <th class="py-2.5 px-3 text-right">Ubah Peran</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tbodyMasterPetugas"
+                    class="divide-y divide-slate-100 text-xs"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- BAGIAN 2: WARGA SAMPAHKU -->
+            <div
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span
+                    class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-brandGreen text-[10px] font-extrabold uppercase"
+                    >Akun Pelapor</span
+                  >
+                  <h2 class="text-sm font-extrabold text-brandCharcoal mt-1">
+                    Warga SampahKu
+                  </h2>
+                  <p class="text-xs text-slate-500">
+                    Daftar akun warga terdaftar. Ubah peran menjadi Petugas
+                    Kebersihan bila ingin menugaskannya ke lapangan.
+                  </p>
+                </div>
+                <span
+                  id="badgeJumlahWarga"
+                  class="px-3 py-1 rounded-full bg-emerald-50 text-brandGreen text-xs font-extrabold"
+                  >0 Warga</span
+                >
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="bg-slate-50 border-y border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"
+                    >
+                      <th class="py-2.5 px-3">Nama Warga</th>
+                      <th class="py-2.5 px-3">No. HP / WA</th>
+                      <th class="py-2.5 px-3">Peran Saat Ini</th>
+                      <th class="py-2.5 px-3 text-right">Ubah Peran</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="tbodyMasterWarga"
+                    class="divide-y divide-slate-100 text-xs"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- MODAL DETAIL & UPDATE STATUS LAPORAN -->
+    <div
+      id="modalDetailLaporan"
+      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4"
+    >
+      <div
+        class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5"
+      >
+        <div
+          class="flex items-center justify-between border-b border-slate-200 pb-3"
+        >
+          <div>
+            <span
+              id="detNomorTiket"
+              class="text-sm font-extrabold text-brandGreen"
+              >SMK-2026-0001</span
+            >
+            <p id="detTanggal" class="text-[11px] text-slate-400">-</p>
+          </div>
+          <button
+            type="button"
+            id="btnCloseDetailModal"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div
+            class="space-y-2 bg-slate-50 p-4 rounded-2xl border border-slate-200/70"
+          >
+            <p><strong>Pelapor:</strong> <span id="detPelapor">-</span></p>
+            <p><strong>No. HP:</strong> <span id="detHp">-</span></p>
+            <p><strong>Wilayah:</strong> <span id="detWilayah">-</span></p>
+            <p><strong>Layanan:</strong> <span id="detLayanan">-</span></p>
+            <p><strong>Kategori:</strong> <span id="detKategori">-</span></p>
+            <p><strong>Lokasi:</strong> <span id="detLokasi">-</span></p>
+            <p>
+              <strong>Catatan Warga:</strong> <span id="detCatatan">-</span>
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <p class="font-bold text-slate-700">Foto Bukti Lapangan:</p>
+            <img
+              id="detFoto"
+              alt="Foto bukti laporan"
+              class="w-full h-48 object-cover rounded-2xl border border-slate-200 bg-slate-100"
+            />
+          </div>
+        </div>
+
+        <!-- Form Update Status & Riwayat -->
+        <form
+          id="formUpdateStatusLaporan"
+          class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-3"
+        >
+          <input type="hidden" id="detLaporanId" />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Update Status Penanganan *</label
+              >
+              <select
+                id="detStatusSelect"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold focus:ring-2 focus:ring-brandGreen outline-none"
+              >
+                <option value="Pending">Pending</option>
+                <option value="Diproses">Diproses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Tugaskan Petugas (Opsional)</label
+              >
+              <select
+                id="detPetugasSelect"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-brandGreen outline-none"
+              >
+                <option value="">-- Pilih Petugas Kebersihan --</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Catatan Tindakan / Progres *</label
+            >
+            <input
+              type="text"
+              id="detCatatanTindakan"
+              required
+              placeholder="Contoh: Laporan diverifikasi, petugas menuju lokasi..."
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-brandGreen outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            id="btnSimpanStatusLaporan"
+            class="w-full py-2.5 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-extrabold transition"
+          >
+            Simpan Status &amp; Catat Riwayat
+          </button>
+        </form>
+
+        <!-- Histori Riwayat -->
+        <div class="space-y-2">
+          <p class="text-xs font-extrabold text-brandCharcoal">
+            Riwayat Penanganan Tiket
+          </p>
+          <ul
+            id="detRiwayatList"
+            class="space-y-1.5 text-xs text-slate-600 list-disc pl-5"
+          ></ul>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { initDashboardAdmin } from "../js/admin.js";
+      lucide.createIcons();
+      await initDashboardAdmin();
+    </script>
+  </body>
+</html>
