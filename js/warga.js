@@ -32,6 +32,35 @@ function formatSatuanLabel(satuan) {
   return String(satuan || "kg").toLowerCase() === "liter" ? "Liter" : "Kg";
 }
 
+function getIconConfigKategori(namaKategori = "", jenisLimbah = "") {
+  const text = `${namaKategori} ${jenisLimbah}`.toLowerCase();
+  if (/plastik|botol|pet|hdpe/.test(text)) {
+    return { icon: "milk", color: "bg-emerald-100 text-brandGreen" };
+  }
+  if (/kardus|kertas|koran|duplek|dus/.test(text)) {
+    return {
+      icon: "file-text",
+      color: "bg-amber-100 text-brandOrangeDark",
+    };
+  }
+  if (/logam|kaleng|besi|aluminium|tembaga/.test(text)) {
+    return { icon: "component", color: "bg-sky-100 text-sky-700" };
+  }
+  if (/elektronik|e-waste|kabel|baterai|laptop/.test(text)) {
+    return { icon: "laptop", color: "bg-purple-100 text-purple-700" };
+  }
+  if (/minyak|jelantah|oli|cair/.test(text)) {
+    return { icon: "droplet", color: "bg-teal-100 text-teal-700" };
+  }
+  if (/kaca|beling|gelas/.test(text)) {
+    return { icon: "glass-water", color: "bg-indigo-100 text-indigo-700" };
+  }
+  if (/liar|campuran|residu/.test(text)) {
+    return { icon: "trash-2", color: "bg-rose-100 text-rose-700" };
+  }
+  return { icon: "recycle", color: "bg-emerald-100 text-brandGreen" };
+}
+
 function isKategoriSampahLiar(kat) {
   if (!kat) return false;
   const nama = String(kat.nama_kategori || "").toLowerCase();
@@ -338,6 +367,7 @@ function renderKalkulatorKategori() {
       const skema = getSkemaKategori(k);
       const tagSkema =
         skema === "biaya_layanan" ? "Biaya Angkut" : "Nilai Tukar";
+      const iconCfg = getIconConfigKategori(k.nama_kategori, k.jenis_limbah);
 
       return `
         <button
@@ -345,20 +375,27 @@ function renderKalkulatorKategori() {
           data-tarif="${tarif}"
           data-satuan="${escapeHtml(satuan)}"
           data-skema="${escapeHtml(skema)}"
-          class="m-cat-btn p-2.5 rounded-xl text-left transition ${
+          class="m-cat-btn p-2.5 rounded-2xl text-left transition flex items-start gap-2 ${
             aktif
               ? "border-2 border-brandGreen bg-emerald-50/60"
               : "border border-slate-200 bg-white"
           }"
         >
-          <div class="flex items-center justify-between gap-1 mb-0.5">
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[9px] font-bold text-slate-600">${tagSkema}</span>
-          </div>
-          <p class="text-[11px] font-extrabold text-brandCharcoal truncate">${escapeHtml(k.nama_kategori)}</p>
-          <p class="text-[10px] font-semibold text-brandOrangeDark mt-0.5">${formatRupiah(tarif)} / ${escapeHtml(satuan)}</p>
+          <span class="cat-lucide-box w-8 h-8 rounded-xl ${iconCfg.color} flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="${iconCfg.icon}" class="w-4 h-4"></i>
+          </span>
+          <span class="min-w-0 flex-1 block">
+            <span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-[9px] font-bold text-slate-600 mb-0.5">${tagSkema}</span>
+            <span class="block text-[11px] font-extrabold text-brandCharcoal leading-tight truncate">${escapeHtml(k.nama_kategori)}</span>
+            <span class="block text-[10px] font-semibold text-brandOrangeDark mt-0.5">${formatRupiah(tarif)} / ${escapeHtml(satuan)}</span>
+          </span>
         </button>`;
     })
     .join("");
+
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
 
   const buttons = calcButtons.querySelectorAll(".m-cat-btn");
   buttons.forEach((btn) => {
@@ -420,11 +457,18 @@ async function muatMasterData() {
 export function updateMobileCalc() {
   const rangeEl = document.getElementById("mobileWeightRange");
   const jumlah = Math.max(0, Number(rangeEl?.value || 5));
+  const weightTextEl = document.getElementById("mobileWeightText");
   const badge = document.getElementById("mobileWeightBadge");
   const res = document.getElementById("mobileEstResult");
   const labelSatuan = formatSatuanLabel(selectedSatuan);
+  const teksBerat = `${jumlah} ${labelSatuan}`;
 
-  if (badge) badge.textContent = `${jumlah} ${labelSatuan}`;
+  if (weightTextEl) {
+    weightTextEl.textContent = teksBerat;
+  } else if (badge) {
+    badge.textContent = teksBerat;
+  }
+
   if (res) {
     const nominal = formatRupiah(jumlah * selectedTarif);
     res.textContent =
