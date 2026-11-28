@@ -386,7 +386,7 @@
             ></div>
           </div>
 
-          <!-- KALKULATOR ESTIMASI NILAI SAMPAH (DENGAN IKON KATEGORI) -->
+          <!-- KALKULATOR ESTIMASI NILAI SAMPAH (IKON PERSIS LANDING PAGE) -->
           <div class="px-4 pb-2">
             <div
               class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3"
@@ -1246,26 +1246,26 @@
         });
       });
 
-      // IKON OTOMATIS PADA TOMBOL KATEGORI KALKULATOR SIMULASI
+      // IKON KATEGORI PERSIS SEPERTI HALAMAN LANDING PAGE
       function getIconKategoriSampah(labelText = "") {
         const text = labelText.toLowerCase();
         if (/plastik|botol|pet|hdpe/.test(text)) {
-          return { icon: "milk", color: "bg-sky-100 text-sky-700" };
+          return { icon: "milk", color: "bg-emerald-100 text-brandGreen" };
         }
-        if (/kardus|kertas|koran|duplek/.test(text)) {
-          return { icon: "package", color: "bg-amber-100 text-amber-700" };
+        if (/kardus|kertas|koran|duplek|dus/.test(text)) {
+          return { icon: "file-text", color: "bg-amber-100 text-brandOrangeDark" };
         }
         if (/logam|kaleng|besi|aluminium|tembaga/.test(text)) {
-          return { icon: "wrench", color: "bg-slate-200 text-slate-700" };
+          return { icon: "component", color: "bg-sky-100 text-sky-700" };
+        }
+        if (/elektronik|e-waste|kabel|baterai|laptop/.test(text)) {
+          return { icon: "laptop", color: "bg-purple-100 text-purple-700" };
+        }
+        if (/minyak|jelantah|oli|cair/.test(text)) {
+          return { icon: "droplet", color: "bg-teal-100 text-teal-700" };
         }
         if (/kaca|beling/.test(text)) {
-          return { icon: "wine", color: "bg-teal-100 text-teal-700" };
-        }
-        if (/organik|daun|sisa makanan|kompos/.test(text)) {
-          return { icon: "leaf", color: "bg-emerald-100 text-brandGreen" };
-        }
-        if (/elektronik|e-waste|kabel|baterai/.test(text)) {
-          return { icon: "cpu", color: "bg-indigo-100 text-indigo-700" };
+          return { icon: "wine", color: "bg-indigo-100 text-indigo-700" };
         }
         if (/liar|campuran|residu/.test(text)) {
           return { icon: "trash-2", color: "bg-rose-100 text-rose-700" };
@@ -1297,8 +1297,8 @@
 
           const originalHtml = btn.innerHTML;
           btn.innerHTML = `
-            <span class="w-7 h-7 rounded-xl ${color} flex items-center justify-center shrink-0">
-              <i data-lucide="${icon}" class="w-3.5 h-3.5 stroke-[2.2]"></i>
+            <span class="w-8 h-8 rounded-xl ${color} flex items-center justify-center shrink-0">
+              <i data-lucide="${icon}" class="w-4 h-4"></i>
             </span>
             <span class="min-w-0 flex-1 leading-tight">${originalHtml}</span>
           `;
